@@ -34,6 +34,8 @@ js/modules/rotors/             Propellers & Rotors UI (blade element, momentum, 
 js/solvers/rotors.js           actuator disk, BEMT with tip loss, helicopter power, multirotor endurance (no DOM)
 js/modules/materials/          Fatigue & Composites UI (S–N, load spectrum, crack growth with the animated plate, laminates, material selection)
 js/solvers/materials.js        S–N curves, Marin factors, mean-stress corrections, rainflow, Miner, stress intensity, Paris/Walker growth, lamination theory, ply failure, Ashby indices (no DOM)
+js/modules/launch/             Launch & Reentry UI (ascent, reentry, entry corridor, heat shield, descent & landing)
+js/solvers/launch.js           Ascent with gravity turn and guidance, Δv losses, planar entry, Allen–Eggers, stagnation heating, corridor, 1-D ablating heat shield, parachute descent (no DOM)
 js/solvers/turboDesign.js      spanwise velocity triangles, blade cooling and stress, compressor–turbine matching (no DOM)
 js/lib/tabbed.js               shared tabbed-module shell used by the newer modules
 js/modules/wings/              Wings & 3D Aero UI (planform editor, 3-D wing view, stall, wake & downwash, winglets, aircraft)

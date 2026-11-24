@@ -16,6 +16,7 @@ import { cyclesModule } from './modules/cycles/index.js';
 import { heatModule } from './modules/heat/index.js';
 import { rotorsModule } from './modules/rotors/index.js';
 import { materialsModule } from './modules/materials/index.js';
+import { launchModule } from './modules/launch/index.js';
 import { PREVIEWS } from './previews.js';
 import { watchViews } from './lib/export.js';
 import { initSearch, openSearch, searchShortcut } from './lib/search.js';
@@ -65,9 +66,9 @@ const modules = [
   { ...orbitsModule, icon: 'globe', group: 'Flight', status: 'live',
     blurb: 'Two-body orbits, transfers and Δv budgets in an interactive 3D view, from the shape of a single orbit to a full mission plan.',
     features: ['The six orbital elements in 3D, with the satellite moving by Kepler\'s equation', 'Hohmann, bi-elliptic and plane-change transfers, animated', 'Ground tracks with J2 drift, and Δv budgets from the pad to Mars'] },
-  { id: 'launch', title: 'Launch & Reentry', icon: 'rocket', group: 'Flight', status: 'planned',
-    blurb: 'Get to orbit and back: stage a rocket, fly its gravity turn through max-Q into orbit, then bring a capsule home through the heat of reentry.',
-    features: ['Staging, the rocket equation and payload to orbit', 'Gravity-turn ascent with drag, max-Q and gravity losses', 'Reentry corridor, deceleration and stagnation heating'] },
+  { ...launchModule, icon: 'rocket', group: 'Flight', status: 'live',
+    blurb: 'Get to orbit and back: fly a launcher\'s gravity turn through max-Q into orbit, then bring a capsule home through the heat of reentry and down on its parachutes.',
+    features: ['Gravity-turn ascent with upper-stage guidance, max-Q and every Δv loss', 'Lifting entry, Allen–Eggers, stagnation heating and the entry corridor', 'Ablative heat shields, parachutes and powered landing on Mars'] },
   { id: 'spacecraft', title: 'Spacecraft Systems', icon: 'satellite', group: 'Flight', status: 'planned',
     blurb: 'What keeps a satellite working: pointing it with reaction wheels and thrusters, keeping it at the right temperature through sunlight and eclipse, and budgeting its power and radio link.',
     features: ['Attitude dynamics and control: spin, gravity gradient, reaction wheels', 'Thermal balance through sunlight and eclipse', 'Power and link budgets for a mission'] },

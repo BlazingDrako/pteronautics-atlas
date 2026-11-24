@@ -1111,3 +1111,11 @@ select.select.fl-psel { width: auto; max-width: 220px; padding: 3px 6px; font-si
 .fl-canvas canvas { cursor: crosshair; }
 .fl-expr { font-family: var(--mono); width: 100%; }
 .fl-tensor { font-family: var(--mono); font-size: 12px; }
+
+/* Launch & Reentry: Δv waterfall */
+.lr-wf-row { margin: 0 0 9px; min-width: 0; }
+.lr-wf-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; font-size: 12.5px; margin-bottom: 3px; }
+.lr-wf-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.lr-wf-val { font-family: var(--mono); font-size: 12px; }
+.lr-wf-track { height: 8px; background: var(--bg-sunk); border-radius: 4px; overflow: hidden; }
+.lr-wf-bar { height: 100%; border-radius: 4px; }
