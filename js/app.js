@@ -17,6 +17,7 @@ import { heatModule } from './modules/heat/index.js';
 import { rotorsModule } from './modules/rotors/index.js';
 import { materialsModule } from './modules/materials/index.js';
 import { launchModule } from './modules/launch/index.js';
+import { spacecraftModule } from './modules/spacecraft/index.js';
 import { PREVIEWS } from './previews.js';
 import { watchViews } from './lib/export.js';
 import { initSearch, openSearch, searchShortcut } from './lib/search.js';
@@ -69,9 +70,9 @@ const modules = [
   { ...launchModule, icon: 'rocket', group: 'Flight', status: 'live',
     blurb: 'Get to orbit and back: fly a launcher\'s gravity turn through max-Q into orbit, then bring a capsule home through the heat of reentry and down on its parachutes.',
     features: ['Gravity-turn ascent with upper-stage guidance, max-Q and every Δv loss', 'Lifting entry, Allen–Eggers, stagnation heating and the entry corridor', 'Ablative heat shields, parachutes and powered landing on Mars'] },
-  { id: 'spacecraft', title: 'Spacecraft Systems', icon: 'satellite', group: 'Flight', status: 'planned',
-    blurb: 'What keeps a satellite working: pointing it with reaction wheels and thrusters, keeping it at the right temperature through sunlight and eclipse, and budgeting its power and radio link.',
-    features: ['Attitude dynamics and control: spin, gravity gradient, reaction wheels', 'Thermal balance through sunlight and eclipse', 'Power and link budgets for a mission'] },
+  { ...spacecraftModule, icon: 'satellite', group: 'Flight', status: 'live',
+    blurb: 'What keeps a satellite working: watch a spinning body flip, slew it with reaction wheels, keep it warm through eclipse, size its solar array and battery, and close its radio link.',
+    features: ['Euler\'s equations, spin stability, nutation and reaction-wheel slews', 'Disturbance torques, eclipse and orbital thermal balance', 'Solar array, battery and link budgets from CubeSats to Voyager'] },
   { ...formulasModule, icon: 'book', group: 'Reference', status: 'live',
     blurb: 'Over 100 aerospace formulas you can solve for any variable, with a live plot, unit switching and a plain-language explanation of each.',
     features: ['Solve for any variable, with every solution shown', 'Atmosphere and aero through propulsion, structures and orbits', 'Assumptions, typical values and links into the full tools'] },

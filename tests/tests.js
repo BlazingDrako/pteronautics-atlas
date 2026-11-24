@@ -27,6 +27,7 @@ import { flowTests } from './flow.tests.js';
 import { theoryTests } from './theory.tests.js';
 import { materialsTests } from './materials.tests.js';
 import { launchTests } from './launch.tests.js';
+import { spacecraftTests } from './spacecraft.tests.js';
 import { cyclesTests, rocketSystemsTests, turboDesignTests, heatTransferTests, rotorsTests, plugNozzleTests } from './aero335.tests.js';
 
 const results = [];
@@ -213,7 +214,8 @@ export async function runAll(out) {
   const plg = function plug() { plugNozzleTests(log); };
   const mtl = function materials() { materialsTests(log); };
   const lch = function launch() { launchTests(log); };
-  const steps = only === 'materials' ? [mtl] : only === 'launch' ? [lch] : only === 'plug' ? [plg] : only === 'cycles' ? [cyc] : only === 'rocket' ? [rkt, rks] : only === 'turbo' ? [tdz] : only === 'heat' ? [htr] : only === 'rotors' ? [rtr] : only === 'aero335' ? [cyc, rks, tdz, htr, rtr, plg] : only === 'flow' ? [flw] : only === 'theory' ? [thy] : only === 'wings' ? [wng] : only === 'orbits' ? [orb] : only === 'rocket' ? [rkt] : only === 'collab' ? [team] : only === 'ins' ? [insT] : only === 'navigation' ? [nav, insT] : only === 'autopilot' ? [apt] : only === 'augment' ? [aug] : only === 'control' ? [ctl, aug, apt] : only === 'stability' ? [stab] : only === 'performance' ? [perf] : only === 'flight' ? [flt, perf, stab, ctl, aug, apt] : only === 'vehicles' ? [veh] : only === 'cfd' ? [cfd] : only === 'formulas' ? [fl] : only === 'gasdyn' ? [gas, plg] : only === 'supersonic' ? [sup] : only === 'propulsion' ? [prop] : only === 'structures' ? [struct, fem, vib, f3d] : only === 'frame3d' ? [f3d] : only === 'fem2d' ? [fem] : only === 'vibration' ? [vib] : [gas, plg, sup, prop, rkt, rks, cyc, tdz, htr, rtr, mtl, lch, orb, wng, flw, thy, struct, fem, vib, f3d, fl, cfd, veh, flt, perf, stab, ctl, aug, apt, nav, insT, team, pingCorrelations, pingTransition, pingGlobal, compareSolvers, physics];
+  const scs = function spacecraft() { spacecraftTests(log); };
+  const steps = only === 'materials' ? [mtl] : only === 'launch' ? [lch] : only === 'spacecraft' ? [scs] : only === 'plug' ? [plg] : only === 'cycles' ? [cyc] : only === 'rocket' ? [rkt, rks] : only === 'turbo' ? [tdz] : only === 'heat' ? [htr] : only === 'rotors' ? [rtr] : only === 'aero335' ? [cyc, rks, tdz, htr, rtr, plg] : only === 'flow' ? [flw] : only === 'theory' ? [thy] : only === 'wings' ? [wng] : only === 'orbits' ? [orb] : only === 'rocket' ? [rkt] : only === 'collab' ? [team] : only === 'ins' ? [insT] : only === 'navigation' ? [nav, insT] : only === 'autopilot' ? [apt] : only === 'augment' ? [aug] : only === 'control' ? [ctl, aug, apt] : only === 'stability' ? [stab] : only === 'performance' ? [perf] : only === 'flight' ? [flt, perf, stab, ctl, aug, apt] : only === 'vehicles' ? [veh] : only === 'cfd' ? [cfd] : only === 'formulas' ? [fl] : only === 'gasdyn' ? [gas, plg] : only === 'supersonic' ? [sup] : only === 'propulsion' ? [prop] : only === 'structures' ? [struct, fem, vib, f3d] : only === 'frame3d' ? [f3d] : only === 'fem2d' ? [fem] : only === 'vibration' ? [vib] : [gas, plg, sup, prop, rkt, rks, cyc, tdz, htr, rtr, mtl, lch, scs, orb, wng, flw, thy, struct, fem, vib, f3d, fl, cfd, veh, flt, perf, stab, ctl, aug, apt, nav, insT, team, pingCorrelations, pingTransition, pingGlobal, compareSolvers, physics];
   for (const s of steps) {
     try { await s(); } catch (e) { log(s.name + ' threw', false, e.stack || String(e)); }
     render(out);

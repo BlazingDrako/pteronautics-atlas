@@ -7,7 +7,7 @@ picture to attach the concept to.
 
 | Program | What it's for |
 | --- | --- |
-| **Pteronautics Atlas** (this repository) | Learn how the physics works, one concept at a time: airfoils, wings, shocks, engines, structures, materials, flight, orbits, launch and reentry, each with a live visual |
+| **Pteronautics Atlas** (this repository) | Learn how the physics works, one concept at a time: airfoils, wings, shocks, engines, structures, materials, flight, orbits, launch, reentry and spacecraft systems, each with a live visual |
 | **Pteronautics Works** (in development) | Design whole vehicles (aircraft, eVTOLs, launch vehicles, spacecraft) on the same validated solvers, coupled together, with requirements checked live |
 | **[Pteronautics Loom](https://blazingdrako.github.io/pteronautics-loom/)** ([source](https://github.com/BlazingDrako/pteronautics-loom)) | Model the system in SysML: requirements, functions, logical and physical architecture, interfaces and verification, traced end to end |
 
@@ -45,10 +45,10 @@ The same folder can be hosted as-is on any static web host (for example GitHub P
 | [Flight & Atmosphere](docs/modules/flight-and-atmosphere.md) | Standard atmosphere, airspeeds and turbulence; performance, envelope, stability and dynamic modes for five aircraft |
 | [Orbital Mechanics](docs/modules/orbital-mechanics.md) | The six elements in 3D with the satellite moving by Kepler's equation, Hohmann, bi-elliptic and plane-change transfers, ground tracks with J2 drift, and Δv budgets from the pad to Mars |
 | [Launch & Reentry](docs/modules/launch-and-reentry.md) | Fly a launcher's gravity turn through max-Q into orbit with every Δv loss accounted for, bring capsules home through deceleration and heating, find the entry corridor, size a heat shield, and land on parachutes or rockets |
+| [Spacecraft Systems](docs/modules/spacecraft-systems.md) | Spin stability and Explorer 1's flat spin in 3D, reaction-wheel slews and disturbance torques, orbital thermal balance through eclipse, solar-array and battery sizing, and link budgets from a CubeSat to Voyager |
 | [Guidance, Navigation & Control](docs/modules/gnc.md) | Control loops, fly-by-wire, autopilots, navigation, INS/GNSS Kalman filtering and collaborative flight |
 | [Formula Library](docs/modules/formula-library.md) | 178 formulas in 12 topics: solve for any variable, plot, switch units, read what each one means |
 
-Planned: Spacecraft Systems.
 
 ## Using it
 
