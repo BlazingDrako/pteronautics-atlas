@@ -7,7 +7,7 @@ picture to attach the concept to.
 
 | Program | What it's for |
 | --- | --- |
-| **Pteronautics Atlas** (this repository) | Learn how the physics works, one concept at a time: airfoils, wings, shocks, engines, structures, flight and orbits, each with a live visual |
+| **Pteronautics Atlas** (this repository) | Learn how the physics works, one concept at a time: airfoils, wings, shocks, engines, structures, materials, flight and orbits, each with a live visual |
 | **Pteronautics Works** (in development) | Design whole vehicles (aircraft, eVTOLs, launch vehicles, spacecraft) on the same validated solvers, coupled together, with requirements checked live |
 | **[Pteronautics Loom](https://blazingdrako.github.io/pteronautics-loom/)** ([source](https://github.com/BlazingDrako/pteronautics-loom)) | Model the system in SysML: requirements, functions, logical and physical architecture, interfaces and verification, traced end to end |
 
@@ -41,12 +41,13 @@ The same folder can be hosted as-is on any static web host (for example GitHub P
 | [Heat Transfer](docs/modules/heat-transfer.md) | Conduction through layered walls, convection correlations with the Reynolds analogy, and radiation from the Planck spectrum to shields and view factors |
 | [Propellers & Rotors](docs/modules/propellers-and-rotors.md) | Blade element momentum theory with propeller maps, actuator-disk momentum theory and propulsive efficiency, helicopter power and autorotation, multirotor endurance |
 | [Structures Workbench](docs/modules/structures-workbench.md) | Free-body diagrams and statics, 2-D and 3-D frames, 2-D FEA, sections, Mohr's circle, vibration and buckling |
+| [Fatigue & Composites](docs/modules/fatigue-and-composites.md) | S–N curves with Marin factors, notches and mean-stress corrections, rainflow counting and Miner's rule, fracture toughness and crack growth you watch cycle by cycle, composite laminates with Tsai–Wu ply failure, and Ashby material selection |
 | [Flight & Atmosphere](docs/modules/flight-and-atmosphere.md) | Standard atmosphere, airspeeds and turbulence; performance, envelope, stability and dynamic modes for five aircraft |
 | [Orbital Mechanics](docs/modules/orbital-mechanics.md) | The six elements in 3D with the satellite moving by Kepler's equation, Hohmann, bi-elliptic and plane-change transfers, ground tracks with J2 drift, and Δv budgets from the pad to Mars |
 | [Guidance, Navigation & Control](docs/modules/gnc.md) | Control loops, fly-by-wire, autopilots, navigation, INS/GNSS Kalman filtering and collaborative flight |
 | [Formula Library](docs/modules/formula-library.md) | 178 formulas in 12 topics: solve for any variable, plot, switch units, read what each one means |
 
-Planned: Fatigue & Composites, Launch & Reentry and Spacecraft Systems.
+Planned: Launch & Reentry and Spacecraft Systems.
 
 ## Using it
 

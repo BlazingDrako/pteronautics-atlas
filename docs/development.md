@@ -32,6 +32,8 @@ js/modules/heat/               Heat Transfer UI (conduction, convection, radiati
 js/solvers/heatTransfer.js     layered walls, convection correlations, fluid properties, Planck, enclosures, view factors (no DOM)
 js/modules/rotors/             Propellers & Rotors UI (blade element, momentum, helicopters and drones)
 js/solvers/rotors.js           actuator disk, BEMT with tip loss, helicopter power, multirotor endurance (no DOM)
+js/modules/materials/          Fatigue & Composites UI (S–N, load spectrum, crack growth with the animated plate, laminates, material selection)
+js/solvers/materials.js        S–N curves, Marin factors, mean-stress corrections, rainflow, Miner, stress intensity, Paris/Walker growth, lamination theory, ply failure, Ashby indices (no DOM)
 js/solvers/turboDesign.js      spanwise velocity triangles, blade cooling and stress, compressor–turbine matching (no DOM)
 js/lib/tabbed.js               shared tabbed-module shell used by the newer modules
 js/modules/wings/              Wings & 3D Aero UI (planform editor, 3-D wing view, stall, wake & downwash, winglets, aircraft)

@@ -15,6 +15,7 @@ import { wingsModule } from './modules/wings/index.js';
 import { cyclesModule } from './modules/cycles/index.js';
 import { heatModule } from './modules/heat/index.js';
 import { rotorsModule } from './modules/rotors/index.js';
+import { materialsModule } from './modules/materials/index.js';
 import { PREVIEWS } from './previews.js';
 import { watchViews } from './lib/export.js';
 import { initSearch, openSearch, searchShortcut } from './lib/search.js';
@@ -52,9 +53,9 @@ const modules = [
   { ...structuresModule, icon: 'beam', group: 'Structures', status: 'live',
     blurb: 'Draw a beam, truss or frame and get its free-body diagram, reactions, shear and moment diagrams, deflection and stress, step by step.',
     features: ['Statics with determinacy, friction and tipping checks', 'Stiffness-method 2-D and 3-D frames, trusses and 2-D finite elements', 'Sections, Mohr\'s circle, vibration modes and buckling'] },
-  { id: 'materials', title: 'Fatigue & Composites', icon: 'crack', group: 'Structures', status: 'planned',
-    blurb: 'How aerospace structures wear out and what they are made of: watch a crack grow cycle by cycle, and build a composite laminate ply by ply.',
-    features: ['S–N curves, mean-stress corrections and Miner\'s rule', 'Fracture toughness and crack growth (Paris law)', 'Laminate theory and Tsai–Wu failure, ply by ply'] },
+  { ...materialsModule, icon: 'crack', group: 'Structures', status: 'live',
+    blurb: 'How aerospace structures wear out and what they are made of: watch a crack grow cycle by cycle, count a flight\'s load cycles, and build a composite laminate ply by ply.',
+    features: ['S–N curves, Marin factors, notches, mean-stress corrections and rainflow counting with Miner\'s rule', 'Fracture toughness, critical cracks, Paris/Walker crack growth and inspection intervals', 'Laminate theory with Tsai–Wu failure ply by ply, and Ashby material selection'] },
   { ...flightModule, icon: 'plane', group: 'Flight', status: 'live',
     blurb: 'The air an aircraft flies through and what it can do in it: performance, the flight envelope and stability, for five aircraft from a sailplane to a fighter.',
     features: ['Standard atmosphere, airspeeds and Dryden turbulence', 'Climb, range, takeoff, landing, turns and the V–n diagram', 'Trim, root loci and the five dynamic modes, animated'] },

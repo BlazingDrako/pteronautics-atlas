@@ -99,7 +99,13 @@ export class Plot {
     for (const v of yt) { const Y = Math.round(sy(v)) + 0.5; g.moveTo(pl, Y); g.lineTo(pl + iw, Y); }
     g.stroke();
     g.textAlign = 'center'; g.textBaseline = 'top';
-    for (const v of xt) g.fillText(o.logx ? fmtLog(v) : fmtTick(v, xs), sx(v), pt + ih + 5);
+    // skip any x label that would run into the previous one (the gridline stays)
+    let lastRight = -Infinity;
+    for (const v of xt) {
+      const t = o.logx ? fmtLog(v) : fmtTick(v, xs), w = g.measureText(t).width, X = sx(v);
+      if (X - w / 2 < lastRight + 6) continue;
+      g.fillText(t, X, pt + ih + 5); lastRight = X + w / 2;
+    }
     g.textAlign = 'right'; g.textBaseline = 'middle';
     for (const v of yt) g.fillText(o.logy ? fmtLog(v) : fmtTick(v, ys), pl - 6, sy(v));
     // zero lines
