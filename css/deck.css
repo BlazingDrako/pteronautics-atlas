@@ -127,8 +127,18 @@
 .fd-chapter .concept .body { padding: var(--s3) var(--s4) var(--s4); font-size: var(--fs-control); line-height: 1.55; }
 .fd-chapter.current > h2::after { content: "this view"; margin-left: var(--s3); padding: 3px 8px; vertical-align: middle; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent); font: 500 var(--fs-label)/1 var(--font); letter-spacing: 0; }
 
+/* ---------- every tool on the shell (js/lib/deck.js) ---------- */
+.fd.dock-pinned .fd-grid:has(> .fd-dock[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.fd.dock-stack .fd-grid > .fd-dock { width: auto; }
+.fd .cf-body { min-width: 0; }
+.fd .fl-main { height: auto; overflow: visible; }
+.fd-top .flt-units, .fd-top .st-headr { margin-bottom: var(--s2); }
+
 /* ---------- narrow ---------- */
 @media (max-width: 760px) {
+  /* the page scrolls as a whole, so the top bar scrolls away instead of holding a third of the screen */
+  .fd { height: auto; }
+  .fd-scroll { overflow: visible; }
   .fd-top { padding: var(--s3) var(--s3) 0; }
   .fd-grid { padding: var(--s3); }
   .fd-nums .k-panel-body { grid-template-columns: minmax(0, 1fr); }

@@ -2,6 +2,7 @@
 // (controls left, visuals right), like the Rocket Engines module.
 import { h } from '../../lib/ui.js';
 import { session } from '../../lib/state.js';
+import { toolShell } from '../../lib/deck.js';
 import { PRESETS } from '../../solvers/wing.js';
 import { concepts } from './learn.js';
 import { store, recompute, loadPreset, WING0, COND0 } from './common.js';
@@ -19,21 +20,13 @@ const TABS = [
 export const wingsModule = {
   id: 'wings',
   title: 'Wings & 3D Aero',
-  tabs: TABS.map(t => ({ id: t.id, label: t.label })), concepts,
+  tabs: TABS.map(t => ({ id: t.id, label: t.label })), concepts, conceptsTab: 'concepts',
   links: PRESETS.map(p => ({ title: p.label, sub: 'Wings & 3D Aero · ' + p.group, href: '#/wings?tab=planform&w=' + p.id, alias: p.id, body: p.note })),
   mount(root) {
-    const controls = h('aside', { class: 'af-controls cf-controls' });
-    const main = h('section', { class: 'cf-main' });
-    const head = h('div', { class: 'af-head cf-head' });
-    const tabs = h('div', { class: 'tabs tabs-wrap', role: 'tablist' });
-    head.append(h('div', {}, h('h2', { class: 'af-title' }, 'Wings & 3D Aero'), h('div', { class: 'af-sub' }, 'From airfoil to whole wing: how lift spreads across the span, where the wing stalls, and what the wake costs')), tabs);
-    const body = h('div', { class: 'cf-body' });
-    const learn = h('div', { class: 'cf-learn' }, h('h3', {}, 'Learn the concepts'),
-      h('div', { class: 'cf-concepts' }, ...concepts.map(c => h('details', { class: 'concept' }, h('summary', {}, c.title), h('div', { class: 'body', html: c.html })))));
-    main.append(head, body, learn);
-    root.append(h('div', { class: 'af cf wg-mod' }, controls, main));
-    const sess = session('wings', { title: 'Wings & 3D Aero', tab: () => cur && cur.id });
-    head.append(sess.toolbar()); sess.watch(root);
+    const D = toolShell(root, { title: 'Wings & 3D Aero', sub: 'From airfoil to whole wing: how lift spreads across the span, where the wing stalls, and what the wake costs', concepts, cls: 'wg-mod', extra: null });
+    const { controls, body, tabs } = D;
+    const sess = session('wings', { title: 'Wings & 3D Aero', tab: () => (D.inConcepts() ? 'concepts' : cur && cur.id) });
+    D.bind(sess); sess.watch(root);
     sess.keep('wing', store.W, { defaults: WING0 });
     sess.keep('cond', store.C, { defaults: COND0 });
     const q = new URLSearchParams(location.hash.split('?')[1] || '');
@@ -63,13 +56,14 @@ export const wingsModule = {
       if (params && inst.load) inst.load(params);
       inst.show && inst.show();
       const url = '#/wings?tab=' + t.id;
-      if (location.hash !== url) history.replaceState(null, '', url);
+      if (location.hash !== url && !D.inConcepts()) history.replaceState(null, '', url);
     };
     for (const t of TABS) {
       const b = h('button', { type: 'button', role: 'tab' }, t.label);
       b.addEventListener('click', () => setTab(t.id));
       tabs.append(b); btns[t.id] = b;
     }
+    D.finishTabs();
     setTab(q.get('tab') || 'planform');
     this._cleanup = () => { token++; sess.dispose(); store.subs.clear(); for (const k in cache) cache[k].destroy && cache[k].destroy(); };
   },

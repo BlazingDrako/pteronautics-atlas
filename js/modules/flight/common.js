@@ -13,6 +13,7 @@ export function onUnits(f) { listeners.add(f); return () => listeners.delete(f);
 export function unitsControl() {
   const seg = segmented([{ value: 'us', label: 'US (ft, kt)' }, { value: 'si', label: 'SI (m, m/s)' }], sys, v => setUnits(v));
   onUnits(() => seg.set(sys));
+  seg.el.setAttribute('aria-label', 'Units');
   return seg.el;
 }
 

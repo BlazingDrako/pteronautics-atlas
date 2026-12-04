@@ -1,5 +1,6 @@
 // Formula Library module: browse, search and solve aerospace formulas for any variable,
 // with a live plot and an explanation of each formula. Views: library home, topic, formula, favorites.
+import { toolShell } from '../../lib/deck.js';
 import { h, info, segmented, icon, downloadText, cssVar } from '../../lib/ui.js';
 import { Plot } from '../../lib/plot.js';
 import { solveFormula, sweep, unitList, preferredUnit, toSI, fromSI, fmtVal } from '../../solvers/formulas.js';
@@ -76,15 +77,16 @@ export const formulasModule = {
   title: 'Formula Library',
   mount(root) {
     const side = h('aside', { class: 'af-controls fl-side' });
+    const D = toolShell(root, { title: 'Formula Library', sub: `${FORMULAS.length} formulas in ${TOPICS.length} topics`, controls: side, cls: 'fl', dockTitle: 'Browse' });
     const main = h('section', { class: 'fl-main' });
-    root.append(h('div', { class: 'af fl' }, side, main));
+    D.body.append(main); D.finishTabs();
     let plot = null;
     const params = () => new URLSearchParams(location.hash.split('?')[1] || '');
     const go = (p = {}) => {
       const qs = new URLSearchParams(p).toString(), url = '#/formulas' + (qs ? '?' + qs : '');
       if (location.hash !== url) history.pushState(null, '', url);
       render();
-      main.scrollTop = 0;
+      D.deck.querySelector('.fd-scroll').scrollTop = 0;
     };
     const linkTo = (p, ...kids) => h('a', { href: '#/formulas?' + new URLSearchParams(p), onclick: e => { e.preventDefault(); go(p); } }, ...kids);
 
@@ -99,8 +101,7 @@ export const formulasModule = {
     const consts = h('details', { class: 'concept fl-consts' }, h('summary', {}, 'Constants'),
       h('div', { class: 'body' }, h('table', { class: 'fl-ctable' }, ...CONSTANTS.map(c => h('tr', { title: c[1] }, h('td', { class: 'sym' }, c[0]), h('td', {}, c[1]), h('td', { class: 'val' }, c[2]))))));
     side.append(
-      h('div', { class: 'section' }, h('div', { class: 'fl-brand' }, h('h2', { class: 'af-title' }, 'Formula Library'),
-        h('div', { class: 'af-sub' }, `${FORMULAS.length} formulas in ${TOPICS.length} topics`)), search),
+      h('div', { class: 'section' }, search),
       h('div', { class: 'section fl-navsec' }, nav),
       h('div', { class: 'section' }, unitSeg.el, h('div', { class: 'hint' }, 'Each value can also use its own unit.')),
       h('div', { class: 'section' }, consts));

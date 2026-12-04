@@ -1,6 +1,7 @@
 // Shocks & Nozzles module: tabbed tools sharing one layout (controls left, visuals right).
 import { h } from '../../lib/ui.js';
 import { session } from '../../lib/state.js';
+import { toolShell } from '../../lib/deck.js';
 import { concepts } from './learn.js';
 
 const TABS = [
@@ -15,21 +16,12 @@ const TABS = [
 export const compressibleModule = {
   id: 'compressible',
   title: 'Shocks & Nozzles',
-  tabs: TABS.filter(t => t.load).map(t => ({ id: t.id, label: t.label })), concepts,
+  tabs: TABS.filter(t => t.load).map(t => ({ id: t.id, label: t.label })), concepts, conceptsTab: 'concepts',
   mount(root) {
-    const controls = h('aside', { class: 'af-controls cf-controls' });
-    const main = h('section', { class: 'cf-main' });
-    const head = h('div', { class: 'af-head cf-head' });
-    const title = h('h2', { class: 'af-title' }, 'Shocks & Nozzles');
-    const tabs = h('div', { class: 'tabs tabs-wrap', role: 'tablist' });
-    head.append(h('div', {}, title, h('div', { class: 'af-sub' }, 'Compressible flow: shocks, expansions, nozzles and jets')), tabs);
-    const body = h('div', { class: 'cf-body' });
-    const learn = h('div', { class: 'cf-learn' }, h('h3', {}, 'Learn the concepts'),
-      h('div', { class: 'cf-concepts' }, ...concepts.map(c => h('details', { class: 'concept' }, h('summary', {}, c.title), h('div', { class: 'body', html: c.html })))));
-    main.append(head, body, learn);
-    root.append(h('div', { class: 'af cf' }, controls, main));
-    const sess = session('compressible', { title: 'Shocks & Nozzles', tab: () => cur && cur.id });
-    head.append(sess.toolbar()); sess.watch(root);
+    const D = toolShell(root, { title: 'Shocks & Nozzles', sub: 'Compressible flow: shocks, expansions, nozzles and jets', concepts, cls: '', extra: null });
+    const { controls, body, tabs } = D;
+    const sess = session('compressible', { title: 'Shocks & Nozzles', tab: () => (D.inConcepts() ? 'concepts' : cur && cur.id) });
+    D.bind(sess); sess.watch(root);
     const btns = {};
     let cur = null, token = 0;
     const cache = {};
@@ -51,13 +43,14 @@ export const compressibleModule = {
       if (params && inst.load) inst.load(params);
       inst.show && inst.show();
       const url = '#/compressible?tab=' + t.id;
-      if (location.hash !== url) history.replaceState(null, '', url);
+      if (location.hash !== url && !D.inConcepts()) history.replaceState(null, '', url);
     };
     for (const t of TABS) {
       const b = h('button', { type: 'button', role: 'tab' }, t.label);
       b.addEventListener('click', () => setTab(t.id));
       tabs.append(b); btns[t.id] = b;
     }
+    D.finishTabs();
     const q = new URLSearchParams(location.hash.split('?')[1] || '');
     setTab(q.get('tab') || 'waves');
     this._cleanup = () => { token++; sess.dispose(); for (const k in cache) cache[k].destroy && cache[k].destroy(); };

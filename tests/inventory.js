@@ -59,6 +59,8 @@ function settle(doc, { quiet = 250, max = 2500 } = {}) {
 }
 
 function groupOf(el) {
+  const own = clean(el.getAttribute('aria-label'));
+  if (own) return own;
   const f = el.closest(SEL.field);
   if (f) { const l = textOf(f.querySelector(SEL.fieldLabel)); if (l) return l; }
   const s = el.closest(SEL.section);
@@ -138,19 +140,23 @@ function merge(into, from) { for (const [k, v] of from) into.set(k, Math.max(int
 
 // Click every mode of every segmented control in the controls column, scanning each, then put it back.
 async function crawlModes(root, doc, items, log) {
-  const ctl = root.querySelector(SEL.controls) || root;
-  const segs = [...ctl.querySelectorAll(SEL.seg)].slice(0, 8);
-  for (let si = 0; si < segs.length; si++) {
-    const seg = [...ctl.querySelectorAll(SEL.seg)][si];
-    if (!seg) break;
-    const btns = [...seg.querySelectorAll('button')];
-    const orig = btns.find(b => b.classList.contains('on') || b.getAttribute('aria-selected') === 'true' || b.getAttribute('aria-pressed') === 'true');
-    for (const b of btns) {
-      if (b === orig || !b.isConnected) continue;
+  // controls may be rebuilt by a click (a mode switch re-renders the column), so look the buttons up again each time
+  const ctl = () => root.querySelector(SEL.controls) || root;
+  const btnsOf = si => { const seg = [...ctl().querySelectorAll(SEL.seg)][si]; return seg ? [...seg.querySelectorAll('button')] : []; };
+  const isOn = b => b.classList.contains('on') || b.getAttribute('aria-selected') === 'true' || b.getAttribute('aria-pressed') === 'true';
+  const nSegs = Math.min(8, ctl().querySelectorAll(SEL.seg).length);
+  for (let si = 0; si < nSegs; si++) {
+    const first = btnsOf(si);
+    const origI = first.findIndex(isOn), n = first.length;
+    for (let bi = 0; bi < n; bi++) {
+      if (bi === origI) continue;
+      const b = btnsOf(si)[bi];
+      if (!b) continue;
       b.click(); await settle(doc);
       merge(items, await scan(root, doc));
     }
-    if (orig && orig.isConnected) { orig.click(); await settle(doc); }
+    const o = origI >= 0 ? btnsOf(si)[origI] : null;
+    if (o) { o.click(); await settle(doc); }
   }
 }
 

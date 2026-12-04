@@ -2,6 +2,7 @@
 // (perfShared.js), so the aircraft, flight condition and CG chosen in either module carry over to the other.
 import { h } from '../../lib/ui.js';
 import { session } from '../../lib/state.js';
+import { toolShell } from '../../lib/deck.js';
 import { perf, PERF0 } from '../flight/perfShared.js';
 import { concepts } from './learn.js';
 import { unitsControl } from '../flight/common.js';
@@ -19,21 +20,12 @@ const TABS = [
 export const gncModule = {
   id: 'gnc',
   title: 'Guidance, Navigation & Control',
-  tabs: TABS.filter(t => t.load).map(t => ({ id: t.id, label: t.label })), concepts,
+  tabs: TABS.filter(t => t.load).map(t => ({ id: t.id, label: t.label })), concepts, conceptsTab: 'concepts',
   mount(root) {
-    const controls = h('aside', { class: 'af-controls cf-controls' });
-    const main = h('section', { class: 'cf-main' });
-    const head = h('div', { class: 'af-head cf-head' });
-    const tabs = h('div', { class: 'tabs tabs-wrap', role: 'tablist' });
-    head.append(h('div', {}, h('h2', { class: 'af-title' }, 'Guidance, Navigation & Control'), h('div', { class: 'af-sub' }, 'Feedback that flies the aircraft, finds where it is, and flies it as part of a team')),
-      h('div', { class: 'flt-units' }, unitsControl()), tabs);
-    const body = h('div', { class: 'cf-body' });
-    const learn = h('div', { class: 'cf-learn' }, h('h3', {}, 'Learn the concepts'),
-      h('div', { class: 'cf-concepts' }, ...concepts.map(c => h('details', { class: 'concept' }, h('summary', {}, c.title), h('div', { class: 'body', html: c.html })))));
-    main.append(head, body, learn);
-    root.append(h('div', { class: 'af cf flt-mod' }, controls, main));
-    const sess = session('gnc', { title: 'Guidance, Navigation & Control', tab: () => cur && cur.id });
-    head.append(sess.toolbar()); sess.watch(root);
+    const D = toolShell(root, { title: 'Guidance, Navigation & Control', sub: 'Feedback that flies the aircraft, finds where it is, and flies it as part of a team', concepts, cls: 'flt-mod', extra: h('div', { class: 'flt-units' }, unitsControl()) });
+    const { controls, body, tabs } = D;
+    const sess = session('gnc', { title: 'Guidance, Navigation & Control', tab: () => (D.inConcepts() ? 'concepts' : cur && cur.id) });
+    D.bind(sess); sess.watch(root);
     sess.keep('aircraft', perf, { defaults: PERF0, skip: ['version'] }); perf.version++;
     const btns = {};
     let cur = null, token = 0;
@@ -57,13 +49,14 @@ export const gncModule = {
       if (params && inst.load) inst.load(params);
       inst.show && inst.show();
       const url = '#/gnc?tab=' + t.id;
-      if (location.hash !== url) history.replaceState(null, '', url);
+      if (location.hash !== url && !D.inConcepts()) history.replaceState(null, '', url);
     };
     for (const t of TABS) {
       const b = h('button', { type: 'button', role: 'tab', disabled: t.load ? null : '', title: t.load ? '' : 'Coming soon', style: t.load ? null : { opacity: 0.45, cursor: 'default' } }, t.label);
       if (t.load) b.addEventListener('click', () => setTab(t.id));
       tabs.append(b); btns[t.id] = b;
     }
+    D.finishTabs();
     const q = new URLSearchParams(location.hash.split('?')[1] || '');
     setTab(q.get('tab') || 'loops');
     this._cleanup = () => { token++; sess.dispose(); for (const k in cache) cache[k].destroy && cache[k].destroy(); };

@@ -2,6 +2,7 @@
 import { h, select } from '../../lib/ui.js';
 import { units, UNIT_SYSTEMS } from '../../solvers/units.js';
 import { session } from '../../lib/state.js';
+import { toolShell } from '../../lib/deck.js';
 import { sharedStore, normalize, exampleModel } from './model.js';
 import { sharedStore3d, normalize3d, example3d } from './model3d.js';
 import { concepts } from './learn.js';
@@ -18,22 +19,13 @@ const TABS = [
 export const structuresModule = {
   id: 'structures',
   title: 'Structures Workbench',
-  tabs: TABS.filter(t => t.load).map(t => ({ id: t.id, label: t.label })), concepts,
+  tabs: TABS.filter(t => t.load).map(t => ({ id: t.id, label: t.label })), concepts, conceptsTab: 'concepts',
   mount(root) {
-    const controls = h('aside', { class: 'af-controls cf-controls' });
-    const main = h('section', { class: 'cf-main' });
-    const tabs = h('div', { class: 'tabs tabs-wrap', role: 'tablist' });
     const unitSel = select(UNIT_SYSTEMS, units.system, v => units.set(v), { class: 'select st-units', 'aria-label': 'Unit system', title: 'Unit system for every input and result' });
-    const head = h('div', { class: 'af-head cf-head' },
-      h('div', {}, h('h2', { class: 'af-title' }, 'Structures Workbench'), h('div', { class: 'af-sub' }, 'Free-body diagrams, 2D and 3D frames, stress, FEA, vibration and buckling')),
-      h('div', { class: 'st-headr' }, unitSel), tabs);
-    const body = h('div', { class: 'cf-body' });
-    const learn = h('div', { class: 'cf-learn' }, h('h3', {}, 'Learn the concepts'),
-      h('div', { class: 'cf-concepts' }, ...concepts.map(c => h('details', { class: 'concept' }, h('summary', {}, c.title), h('div', { class: 'body', html: c.html })))));
-    main.append(head, body, learn);
-    root.append(h('div', { class: 'af cf' }, controls, main));
-    const sess = session('structures', { title: 'Structures Workbench', tab: () => cur && cur.id });
-    head.append(sess.toolbar()); sess.watch(root);
+    const D = toolShell(root, { title: 'Structures Workbench', sub: 'Free-body diagrams, 2D and 3D frames, stress, FEA, vibration and buckling', concepts, cls: '', extra: h('div', { class: 'st-headr' }, unitSel) });
+    const { controls, body, tabs } = D;
+    const sess = session('structures', { title: 'Structures Workbench', tab: () => (D.inConcepts() ? 'concepts' : cur && cur.id) });
+    D.bind(sess); sess.watch(root);
     // the drawn 2-D and 3-D models travel with links and project files
     const sameAs = (st, m) => st.snapshot() === JSON.stringify(m);
     sess.extra('model2d', { get: () => sharedStore().model, set: m => { const n = normalize(m); if (!sameAs(sharedStore(), n)) sharedStore().replace(n, false); }, reset: () => sharedStore().replace(exampleModel('beam'), false) });
@@ -58,13 +50,14 @@ export const structuresModule = {
       if (params && inst.load) inst.load(params);
       inst.show && inst.show();
       const url = '#/structures?tab=' + t.id;
-      if (location.hash !== url) history.replaceState(null, '', url);
+      if (location.hash !== url && !D.inConcepts()) history.replaceState(null, '', url);
     };
     for (const t of TABS) {
       const b = h('button', { type: 'button', role: 'tab' }, t.label);
       b.addEventListener('click', () => setTab(t.id));
       tabs.append(b); btns[t.id] = b;
     }
+    D.finishTabs();
     const onUnits = () => { unitSel.value = units.system; };
     addEventListener('unitschange', onUnits);
     const q = new URLSearchParams(location.hash.split('?')[1] || '');

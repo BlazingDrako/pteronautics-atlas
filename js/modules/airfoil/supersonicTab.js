@@ -185,6 +185,7 @@ export function supersonicTab({ getAnalyzeGeom, setHeader, keep = o => o }) {
   function cfdScene() {
     const pts = bodyPts();
     return { bounds: BOUNDS, thinOverlay: true, sonic: true, speed: 1 / Math.max(S.M, 0.15), spawn, seeds,
+      dataCell: T => (solver && solver.T ? solver.dx * T.s : 0),
       sample: (x, y) => (solver && solver.T ? solver.sample(x, y) : (pointInPoly(x, y, pts) ? null : { M: S.M, th: 0, p: 1, T: 1, rho: 1, p0: 1 })),
       draw: ctx => { drawTheory(ctx, R, true); drawBody(ctx, pts); drawLabels(ctx, R, cfdForces); } };
   }
@@ -232,10 +233,12 @@ export function supersonicTab({ getAnalyzeGeom, setHeader, keep = o => o }) {
     if (!alive) return;
     requestAnimationFrame(cfdLoop);
     if (S.model !== 'cfd' || !S.visible || !solver || !solver.T || !S.running) return;
-    const cells = solver.nx * solver.ny, k = Math.max(2, Math.min(60, Math.round(3.2e6 / cells)));
-    solver.step(k);
-    if (++frameN % 6 === 0) {
-      solver.readback(); stage.refreshField(); stage.stage.__solver = solver;
+    // the GPU runs as many steps as it can keep up with; the picture updates whenever a copy of the solution is back
+    solver.step(solver.k);
+    const fresh = solver.poll();
+    solver.request();
+    if (fresh) {
+      ++frameN; stage.refreshField(); stage.stage.__solver = solver;
       if (isFinite(solver.residual) && solver.residual > 0) { hist.x.push(solver.iter); hist.y.push(Math.log10(solver.residual)); }
       resPlot.setData({ series: [{ x: hist.x, y: hist.y, color: cssVar('--accent'), label: 'residual' }] });
       const drop = solver.res0 > 0 ? solver.residual / solver.res0 : 1;
@@ -243,7 +246,7 @@ export function supersonicTab({ getAnalyzeGeom, setHeader, keep = o => o }) {
       cfdStatus.textContent = `${solver.nx}×${solver.ny} cells · iteration ${solver.iter} · ${S.converged ? 'converged ✓' : 'residual ' + (isFinite(solver.residual) ? solver.residual.toExponential(1) : '—')}`;
       cfdForces = measureCFD();
       showMetrics(); drawPlots(); header();
-      if (frameN % 30 === 0 || S.converged) insights();
+      if (frameN % 4 === 0 || S.converged) insights();
     }
   }
   requestAnimationFrame(cfdLoop);

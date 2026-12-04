@@ -206,6 +206,11 @@ export class Euler2D {
     this.iter = 0; this.time = 0; this.prevRho = null; this.residual = NaN; this.res0 = NaN;
     this.read = new Float32Array(4 * n);
     this.out = null; // readback buffers are sized to the grid
+    // asynchronous readback (request → poll) and an adaptive number of steps per frame, so a slow GPU never stalls
+    // the page: the page asks for a copy, keeps drawing, and picks it up a frame or two later when the GPU is done
+    if (this.pending) this.gl.deleteSync(this.pending.fence);
+    this.pending = null; this.lastRequest = -1e9;
+    this.k = Math.max(2, Math.min(60, Math.round(3.2e6 / n)));
   }
   ghost(src) {
     const gl = this.gl, u = this.ug;
@@ -242,9 +247,50 @@ export class Euler2D {
   }
   // Copy the solution back and convert to flow states relative to the free stream.
   readback() {
-    const gl = this.gl, { nx, ny, g, M } = this, n = nx * ny;
+    const gl = this.gl, { nx, ny } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.F[0]);
     gl.readPixels(0, 0, nx, ny, gl.RGBA, gl.FLOAT, this.read);
+    return this.unpack(this.iter);
+  }
+  // Start copying the current solution into a pixel buffer without waiting (at most one copy in flight, and not more
+  // often than every `minMs`). Returns true when a copy was started.
+  request(minMs = 120) {
+    const gl = this.gl, now = performance.now();
+    if (!this.T || this.pending || now - this.lastRequest < minMs) return false;
+    const bytes = 16 * this.nx * this.ny;
+    if (!this.pbo || this.pboBytes !== bytes) {
+      if (this.pbo) gl.deleteBuffer(this.pbo);
+      this.pbo = gl.createBuffer(); this.pboBytes = bytes;
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, bytes, gl.STREAM_READ);
+    } else gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.F[0]);
+    gl.readPixels(0, 0, this.nx, this.ny, gl.RGBA, gl.FLOAT, 0);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    this.pending = { fence: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), iter: this.iter, t: now };
+    gl.flush();
+    this.lastRequest = now;
+    return true;
+  }
+  // Pick up a finished copy. Returns the new states, or null while the GPU is still busy. Also tunes `k`, the steps
+  // to run per frame: a copy that comes back late means the GPU is behind, so fewer steps; a quick one, more.
+  poll() {
+    const P = this.pending; if (!P) return null;
+    const gl = this.gl, st = gl.clientWaitSync(P.fence, 0, 0);
+    if (st === gl.TIMEOUT_EXPIRED) {
+      if (performance.now() - P.t > 60) this.k = Math.max(1, Math.floor(this.k * 0.7));
+      return null;
+    }
+    gl.deleteSync(P.fence); this.pending = null;
+    const lag = performance.now() - P.t;
+    if (lag < 25) this.k = Math.min(60, Math.ceil(this.k * 1.2));
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
+    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.read);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    return this.unpack(P.iter);
+  }
+  // Convert the raw conserved variables in this.read (taken at iteration `iter`) to flow states.
+  unpack(iter) {
+    const { nx, ny, g, M } = this, n = nx * ny;
     const R = this.read;
     const out = this.out || (this.out = { M: new Float32Array(n), th: new Float32Array(n), p: new Float32Array(n), T: new Float32Array(n), rho: new Float32Array(n), p0: new Float32Array(n) });
     const p0inf = (1 / g) * (1 + 0.5 * (g - 1) * M * M) ** (g / (g - 1)), ex = g / (g - 1);
@@ -258,11 +304,11 @@ export class Euler2D {
       out.p0[k] = p * (1 + 0.5 * (g - 1) * m2) ** ex / p0inf;
     }
     if (this.prevRho && cnt) {
-      const steps = Math.max(1, this.iter - this.prevIter);
+      const steps = Math.max(1, iter - this.prevIter);
       this.residual = dsum / cnt / steps / (this.dt || 1);
       if (!(this.res0 > 0) && this.residual > 0) this.res0 = this.residual;
     }
-    this.prevRho = Float32Array.from(out.rho); this.prevIter = this.iter;
+    this.prevRho = Float32Array.from(out.rho); this.prevIter = iter;
     return out;
   }
   // bilinear sample of the last readback at world (x, y); skips solid neighbors

@@ -36,11 +36,19 @@ export const QUANTITIES = {
 export class FieldStage {
   constructor(container, { height = 'max(420px, 52vh)' } = {}) {
     this.stage = h('div', { class: 'stage cf-stage', style: { height } });
+    // three stacked canvases: `base` (the colored field, contours, streamlines, sonic line) and `over` (the scene's
+    // own drawing: bodies, shocks, labels) are drawn only when something changes; `canvas`, between them, holds the
+    // particles and is the only one redrawn every frame. It also takes the mouse.
+    this.base = h('canvas');
     this.canvas = h('canvas');
+    this.over = h('canvas', { style: { pointerEvents: 'none' } });
     this.readout = h('div', { class: 'readout' });
     this.legend = h('div', { class: 'legend' });
     this.legendBar = h('canvas', { width: 180, height: 10 });
-    this.stage.append(this.canvas, this.readout, this.legend);
+    this.stage.append(this.base, this.canvas, this.over, this.readout, this.legend);
+    this.staticDirty = true; this.onScreen = true;
+    this.io = new IntersectionObserver(es => { this.onScreen = es.some(e => e.isIntersecting); });
+    this.io.observe(this.stage);
     container.append(this.stage);
     this.stage.__fs = this; // lets tests force a repaint when the page is hidden
     this.ctx = this.canvas.getContext('2d');
@@ -55,25 +63,28 @@ export class FieldStage {
     this.ro.observe(this.stage);
     this.canvas.addEventListener('mousemove', e => { const r = this.canvas.getBoundingClientRect(); this.mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; this.updateReadout(); });
     this.canvas.addEventListener('mouseleave', () => { this.mouse = null; this.readout.style.display = 'none'; });
-    this.onTheme = () => { this.dirty = true; };
+    this.onTheme = () => { this.dirty = true; this.staticDirty = true; };
     addEventListener('themechange', this.onTheme);
     this.alive = true;
     const loop = now => { if (!this.alive) return; this.frame(now); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
-  destroy() { this.alive = false; this.ro.disconnect(); removeEventListener('themechange', this.onTheme); }
-  setScene(scene) { this.scene = scene; this.dirty = true; this.particles = []; this.clearTrails = true; }
-  setQuantity(q) { this.quantity = q; this.paintDirty = true; }
+  destroy() { this.alive = false; this.ro.disconnect(); this.io.disconnect(); removeEventListener('themechange', this.onTheme); }
+  setScene(scene) { this.scene = scene; this.dirty = true; this.staticDirty = true; this.particles = []; this.clearTrails = true; }
+  setQuantity(q) { this.quantity = q; this.paintDirty = true; this.staticDirty = true; }
+  // the scene's drawing changed without a new scene (new numbers on a label, say): draw the static layers again
+  redraw() { this.staticDirty = true; }
   // re-sample the current scene (live data such as CFD) without resetting particles
   refreshField() { this.refreshPending = true; }
-  setLayers(l) { Object.assign(this.layers, l); this.paintDirty = true; if ('particles' in l && !l.particles) { this.particles = []; this.clearTrails = true; } }
+  setLayers(l) { Object.assign(this.layers, l); this.paintDirty = true; this.staticDirty = true; if ('particles' in l && !l.particles) { this.particles = []; this.clearTrails = true; } }
 
   // world ↔ screen
   layout() {
     const W = this.stage.clientWidth, H = this.stage.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
     if (!W || !H) return false;
     const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
-    if (this.canvas.width !== cw || this.canvas.height !== ch) { this.canvas.width = cw; this.canvas.height = ch; }
+    for (const c of [this.base, this.canvas, this.over]) if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+    this.staticDirty = true;
     if (this.trail.width !== cw || this.trail.height !== ch) { this.trail.width = cw; this.trail.height = ch; }
     this.clearTrails = true;
     const b = this.scene.bounds, pad = this.scene.pad ?? 16;
@@ -102,9 +113,21 @@ export class FieldStage {
     const f = this.scene.sample;
     for (let j = j0; j < j1; j++) { const y = G.y0 + (j + 0.5) * G.dy, o = j * G.nx; for (let i = 0; i < G.nx; i++) G.set(o + i, f(G.x0 + (i + 0.5) * G.dx, y)); }
   }
-  fineCell() { return this.scene.cell || Math.max(0.75, 1.5 / this.T.dpr); }
+  // Grid sizes, in css px per cell. The field is smooth between shocks and the canvas upscales it smoothly, so the
+  // grids are capped in cell count rather than tied to the screen: a full-window stage at 2× pixels would otherwise
+  // sample 1.5 M points per change. Shocks, fans and sonic lines are drawn as lines on top, at full sharpness.
+  //   coarse  — drawn at once on every change (a slider drag), ~45k points
+  //   fine    — refined over the next frames, ~420k points
+  //   refresh — live data (CFD) re-sampled several times a second, ~140k points, never finer than the solver's grid
+  cellFor(n) { return Math.sqrt(this.T.W * this.T.H / n); }
+  fineCell() { return Math.max(this.scene.cell || Math.max(0.75, 1.5 / this.T.dpr), this.cellFor(this.scene.maxCells || 420000)); }
+  coarseCell() { return Math.max(3, this.cellFor(45000)); }
+  refreshCell() {
+    const src = this.scene.dataCell ? this.scene.dataCell(this.T) : 0; // css px per solver cell, if the scene knows it
+    return Math.max(this.fineCell(), 1.25, this.cellFor(140000), src ? src / 1.5 : 0);
+  }
   buildCoarse() {
-    const G = this.newGrid(Math.max(3, this.fineCell()));
+    const G = this.newGrid(Math.max(this.coarseCell(), this.fineCell()));
     if (this.scene.sample) this.fillRows(G, 0, G.ny);
     if (this.scene.fill) this.scene.fill(G, this);
     this.finishGrid(G);
@@ -116,7 +139,7 @@ export class FieldStage {
     const J = this.job; if (!J || now < J.start) return;
     if (!this.scene.sample) { if (this.scene.fill) this.scene.fill(J.G, this); J.row = J.G.ny; }
     else { const t1 = performance.now() + 10; while (J.row < J.G.ny && performance.now() < t1) { const r = Math.min(J.G.ny, J.row + 8); this.fillRows(J.G, J.row, r); J.row = r; } }
-    if (J.row >= J.G.ny) { this.job = null; this.finishGrid(J.G); this.paintField(); this.updateReadout(); }
+    if (J.row >= J.G.ny) { this.job = null; this.finishGrid(J.G); this.paintField(); this.updateReadout(); this.staticDirty = true; }
   }
   finishGrid(G) {
     this.grid = G;
@@ -260,28 +283,42 @@ export class FieldStage {
     if (!this.scene) return;
     const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
     if (this.dirty) { if (!this.layout()) return; if (!this.scene.noField) { this.buildCoarse(); this.paintField(); } else { this.grid = null; this.job = null; this.sonic = []; this.streams = []; this.contours = []; this.legend.style.display = 'none'; } this.dirty = false; this.paintDirty = false; this.updateReadout(); }
-    else if (this.paintDirty) { if (!this.scene.noField && this.grid) this.paintField(); this.paintDirty = false; }
+    else if (this.paintDirty) { if (!this.scene.noField && this.grid) this.paintField(); this.paintDirty = false; this.staticDirty = true; }
     if (this.refreshPending && !this.dirty && this.T && !this.scene.noField) {
-      const G = this.newGrid(Math.max(this.fineCell(), 1.25));
+      const G = this.newGrid(this.refreshCell());
       if (this.scene.sample) this.fillRows(G, 0, G.ny);
       if (this.scene.fill) this.scene.fill(G, this);
       this.job = null; this.finishGrid(G); this.paintField(); this.refreshPending = false; this.updateReadout();
+      this.staticDirty = true;
     }
     if (this.job) this.stepJob(now);
-    const T = this.T, g = this.ctx, sc = this.scene;
-    g.setTransform(T.dpr, 0, 0, T.dpr, 0, 0);
-    g.clearRect(0, 0, T.W, T.H);
+    const T = this.T, sc = this.scene;
     const dark = document.documentElement.dataset.resolvedTheme === 'dark';
     const glow = this.quantity === 'glow';
-    if (glow) { g.fillStyle = '#06050c'; g.fillRect(0, 0, T.W, T.H); }
     const fieldOn = this.layers.field && !sc.noField;
+    const onField = glow || (fieldOn && this.quantity !== 'schlieren');
+    const ink = onField ? 'rgba(255,255,255,0.9)' : (dark ? 'rgba(230,234,240,0.85)' : 'rgba(20,24,33,0.8)');
+    const g = this.ctx;
+    const ctx = { g, T, layers: this.layers, dark, ink, t: (now - this.t0) / 1000, dt, quantity: this.quantity, fieldOn: onField, css: cssVar, thinOverlay: !!sc.thinOverlay };
+    if (this.staticDirty) { this.staticDirty = false; this.drawStatic(ctx, { glow, fieldOn, onField, ink }); }
+    // the moving layer: off screen, nothing to do
+    if (!this.onScreen) return;
+    g.setTransform(T.dpr, 0, 0, T.dpr, 0, 0);
+    g.clearRect(0, 0, T.W, T.H);
+    if (this.layers.particles && sc.spawn && this.grid) this.stepParticles(ctx, onField);
+    else if (this.clearTrails) { this.trail.getContext('2d').clearRect(0, 0, this.trail.width, this.trail.height); this.clearTrails = false; }
+  }
+
+  // the layers that only change with the data, the view or the settings
+  drawStatic(ctx, { glow, fieldOn, onField, ink }) {
+    const T = this.T, sc = this.scene, g = this.base.getContext('2d');
+    g.setTransform(T.dpr, 0, 0, T.dpr, 0, 0);
+    g.clearRect(0, 0, T.W, T.H);
+    if (glow) { g.fillStyle = '#06050c'; g.fillRect(0, 0, T.W, T.H); }
     if (fieldOn && this.grid) {
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
       g.drawImage(this.off, 0, 0, this.grid.nx * this.grid.cell, this.grid.ny * this.grid.cell);
     }
-    const onField = glow || (fieldOn && this.quantity !== 'schlieren');
-    const ink = onField ? 'rgba(255,255,255,0.9)' : (dark ? 'rgba(230,234,240,0.85)' : 'rgba(20,24,33,0.8)');
-    const ctx = { g, T, layers: this.layers, dark, ink, t: (now - this.t0) / 1000, dt, quantity: this.quantity, fieldOn: onField, css: cssVar, thinOverlay: !!sc.thinOverlay };
     if (fieldOn && this.layers.contours && this.contours && this.contours.length) {
       const C = this.contours; g.beginPath();
       for (let i = 0; i < C.length; i += 4) { g.moveTo(C[i], C[i + 1]); g.lineTo(C[i + 2], C[i + 3]); }
@@ -298,9 +335,10 @@ export class FieldStage {
       g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 3.2; g.lineCap = 'round'; g.stroke();
       g.strokeStyle = onField ? 'rgba(255,255,255,0.95)' : ink; g.lineWidth = 1.5; g.stroke();
     }
-    if (this.layers.particles && sc.spawn && this.grid) this.stepParticles(ctx, onField);
-    else if (this.clearTrails) { this.trail.getContext('2d').clearRect(0, 0, this.trail.width, this.trail.height); this.clearTrails = false; }
-    if (sc.draw) sc.draw(ctx);
+    const o = this.over.getContext('2d');
+    o.setTransform(T.dpr, 0, 0, T.dpr, 0, 0);
+    o.clearRect(0, 0, T.W, T.H);
+    if (sc.draw) sc.draw({ ...ctx, g: o });
   }
 
   stepParticles(ctx, onField) {

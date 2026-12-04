@@ -93,16 +93,19 @@ export function wavesTab(shell) {
   function cfdScene() {
     const th = last.scene;
     return { bounds: th.bounds, thinOverlay: true, sonic: true, speed: th.speed, spawn: th.spawn, seeds: th.seeds, draw: th.draw,
+      dataCell: T => (solver && solver.T ? solver.dx * T.s : 0),
       sample: (x, y) => (solver ? solver.sample(x, y) : null) };
   }
   function cfdLoop() {
     if (!alive) return;
     requestAnimationFrame(cfdLoop);
     if (S.model !== 'cfd' || !solver || !solver.T || !S.running) return;
-    const cells = solver.nx * solver.ny, k = Math.max(2, Math.min(60, Math.round(3.2e6 / cells)));
-    solver.step(k);
-    if (++frameN % 6 === 0) {
-      solver.readback(); stage.refreshField(); stage.stage.__solver = solver; // test hook
+    // the GPU runs as many steps as it can keep up with; the picture updates whenever a copy of the solution is back
+    solver.step(solver.k);
+    const fresh = solver.poll();
+    solver.request();
+    if (fresh) {
+      ++frameN; stage.refreshField(); stage.stage.__solver = solver; // test hook
       if (isFinite(solver.residual) && solver.residual > 0) { hist.x.push(solver.iter); hist.y.push(Math.log10(solver.residual)); }
       const css = getComputedStyle(document.documentElement);
       resPlot.setData({ series: [{ x: hist.x, y: hist.y, color: css.getPropertyValue('--accent').trim(), label: 'residual' }] });

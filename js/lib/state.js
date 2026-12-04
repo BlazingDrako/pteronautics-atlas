@@ -162,7 +162,7 @@ export function session(mod, { title = mod, tab = () => null } = {}) {
     },
     toolbar() {
       const b = (ic, label, tip, fn) => { const el = h('button', { class: 'as-tool', type: 'button', title: `${label}: ${tip}`, 'aria-label': label }, icon(ic, 16)); el.addEventListener('click', fn); return el; };
-      const file = h('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' } });
+      const file = h('input', { type: 'file', accept: '.json,application/json', 'aria-label': 'Open a saved session file', style: { display: 'none' } });
       file.addEventListener('change', async () => {
         const f = file.files[0]; file.value = '';
         if (!f) return;

@@ -2,6 +2,7 @@
 // (controls left, visuals right), like the Jet Engine Cycles module.
 import { h } from '../../lib/ui.js';
 import { session } from '../../lib/state.js';
+import { toolShell } from '../../lib/deck.js';
 import { concepts } from './learn.js';
 import { store, recompute, loadEngine, ENGINE0 } from './common.js';
 
@@ -18,20 +19,12 @@ const TABS = [
 export const rocketModule = {
   id: 'rocket',
   title: 'Rocket Engines',
-  tabs: TABS.filter(t => t.load).map(t => ({ id: t.id, label: t.label })), concepts,
+  tabs: TABS.filter(t => t.load).map(t => ({ id: t.id, label: t.label })), concepts, conceptsTab: 'concepts',
   mount(root) {
-    const controls = h('aside', { class: 'af-controls cf-controls' });
-    const main = h('section', { class: 'cf-main' });
-    const head = h('div', { class: 'af-head cf-head' });
-    const tabs = h('div', { class: 'tabs tabs-wrap', role: 'tablist' });
-    head.append(h('div', {}, h('h2', { class: 'af-title' }, 'Rocket Engines'), h('div', { class: 'af-sub' }, 'Liquid and solid rocket motors, from the chemistry in the chamber and the pumps that feed it to the plume and the flight')), tabs);
-    const body = h('div', { class: 'cf-body' });
-    const learn = h('div', { class: 'cf-learn' }, h('h3', {}, 'Learn the concepts'),
-      h('div', { class: 'cf-concepts' }, ...concepts.map(c => h('details', { class: 'concept' }, h('summary', {}, c.title), h('div', { class: 'body', html: c.html })))));
-    main.append(head, body, learn);
-    root.append(h('div', { class: 'af cf rk-mod' }, controls, main));
-    const sess = session('rocket', { title: 'Rocket Engines', tab: () => cur && cur.id });
-    head.append(sess.toolbar()); sess.watch(root);
+    const D = toolShell(root, { title: 'Rocket Engines', sub: 'Liquid and solid rocket motors, from the chemistry in the chamber and the pumps that feed it to the plume and the flight', concepts, cls: 'rk-mod', extra: null });
+    const { controls, body, tabs } = D;
+    const sess = session('rocket', { title: 'Rocket Engines', tab: () => (D.inConcepts() ? 'concepts' : cur && cur.id) });
+    D.bind(sess); sess.watch(root);
     if (!store.D) loadEngine(store.S.preset || 'merlin');
     sess.keep('engine', store.S, { defaults: ENGINE0 }); recompute();
     const btns = {};
@@ -56,13 +49,14 @@ export const rocketModule = {
       if (params && inst.load) inst.load(params);
       inst.show && inst.show();
       const url = '#/rocket?tab=' + t.id;
-      if (location.hash !== url) history.replaceState(null, '', url);
+      if (location.hash !== url && !D.inConcepts()) history.replaceState(null, '', url);
     };
     for (const t of TABS) {
       const b = h('button', { type: 'button', role: 'tab' }, t.label);
       b.addEventListener('click', () => setTab(t.id));
       tabs.append(b); btns[t.id] = b;
     }
+    D.finishTabs();
     const q = new URLSearchParams(location.hash.split('?')[1] || '');
     setTab(q.get('tab') || 'design');
     this._cleanup = () => { token++; sess.dispose(); store.subs.clear(); for (const k in cache) cache[k].destroy && cache[k].destroy(); };

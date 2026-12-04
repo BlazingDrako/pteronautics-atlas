@@ -42,6 +42,7 @@ js/modules/spacecraft/         Spacecraft Systems UI (attitude dynamics with a 3
 js/solvers/spacecraft.js       Euler's equations and quaternions, reaction-wheel slews, disturbance torques, eclipse, thermal balance, power sizing, link budgets (no DOM)
 js/solvers/turboDesign.js      spanwise velocity triangles, blade cooling and stress, compressor–turbine matching (no DOM)
 js/lib/tabbed.js               shared tabbed-module shell used by the newer modules
+js/lib/deck.js                 toolShell(): the flight-deck shell (top bar, view bar, inputs dock, Concepts view) every tool but Airfoil Lab sits in
 js/modules/wings/              Wings & 3D Aero UI (planform editor, 3-D wing view, stall, wake & downwash, winglets, aircraft)
 js/solvers/wing.js             vortex lattice, lifting line, Trefftz drag, ground effect, Göthert, stall strips, wake roll-up (no DOM)
 js/modules/orbits/             Orbital Mechanics UI (3-D orbit view, transfers, ground tracks on a simplified world map, Δv budget)
@@ -115,6 +116,12 @@ Atlas is moving to one design language shared with Pteronautics Hangar (the "fli
   compressible field renderer) and stays centred as the inputs are pinned, hidden or the layers opened, until you move
   the view. Analyze has a **Speed range** switch (Subsonic / Supersonic, key M) at the top of the inputs: Supersonic is
   the former Supersonic view (`?tab=super` still opens it) on the same full stage.
+- **`js/lib/deck.js`** gives every other tool the same shell: `toolShell(root, { title, sub, concepts | chapters, cls,
+  extra, controls, dockTitle })` returns `{ controls, body, tabs, finishTabs(), bind(sess), inConcepts() }`. Fill
+  `controls` and `body` per view as before; append the view buttons to `tabs`, then call `finishTabs()` (it adds the
+  Concepts view and honours `?tab=concepts`); call `bind(sess)` after `session()` for the toolbar and the remembered
+  Hide state. The dock pins as a column, stacks above the content below 900 px, and is hidden while Concepts is open or
+  when a view has no inputs. Skip the tool's own URL update while `inConcepts()` is true.
 - **Concepts view:** concept cards are not mixed into the working views. Each tool gets a **Concepts** view (last in
   its view bar) with one chapter per view, the chapter of the view you came from marked; the module declares
   `conceptsTab: 'concepts'` so search links concept results there.
@@ -122,10 +129,23 @@ Atlas is moving to one design language shared with Pteronautics Hangar (the "fli
   and pixel radii in CSS, are counted per file against `tests/style-baseline.json`. No file may gain any and new files
   must have none; when a change removes some, run it with `--update` to lower the baseline.
 
+## Compressible-flow speed
+
+The shock and supersonic stages (`js/modules/compressible/field.js`, `FieldStage`) keep a frame budget:
+
+- Three stacked canvases: `base` (field colours, drawn only when `staticDirty` is set), `canvas` (particles, every
+  frame) and `over` (the scene's own drawing). Set `staticDirty` whenever the scene, quantity, layers, theme or size
+  changes; an IntersectionObserver stops drawing while the stage is off screen.
+- Field sampling is capped by cell count (`coarseCell` ~45k, `fineCell` ~420k, `refreshCell` ~140k during live CFD) and
+  is never finer than the solver grid (`scene.dataCell`).
+- `Euler2D` (`js/solvers/euler2d.js`) reads the GPU back asynchronously: call `step(k)`, then `poll()` (true when fresh
+  data has arrived) and `request()` each frame; `k`, the steps per frame, adapts to how long readbacks take. Never use
+  a synchronous `readPixels` in a frame loop.
+
 ## Adding a module
 
 1. Make `js/modules/<name>/index.js` exporting the module object, following an existing tabbed module
-   (`js/modules/rocket/index.js` is a compact example), and `learn.js` with its concept notes.
+   (`js/modules/rocket/index.js` is a compact example; it builds its frame with `toolShell`), and `learn.js` with its concept notes.
 2. Keep the physics in `js/solvers/<name>.js` with no DOM access, so it can be tested on its own.
 3. Register it in `js/app.js` (replacing the planned entry, if there is one) and add a card preview in `js/previews.js`.
 4. Add tests in `tests/<name>.tests.js` and register them in `tests/tests.js`; add a page in `docs/modules/`.

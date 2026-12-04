@@ -1,27 +1,20 @@
-// A tabbed module shell (controls on the left, visuals on the right, concept notes underneath), shared by the
+// A tabbed module on the flight-deck shell (js/lib/deck.js: inputs dock, views, a Concepts view), shared by the
 // modules that do not need a common store between tabs. Each tab is loaded on first use and is
 // `fn({ go, keep }) => { controls, main, show?, hide?, load?, destroy? }`.
 import { h } from './ui.js';
 import { session } from './state.js';
+import { toolShell } from './deck.js';
 
 export function tabbedModule({ id, title, sub, tabs, concepts, cls = '' }) {
   return {
-    id, title, concepts,
+    id, title, concepts, conceptsTab: 'concepts',
     tabs: tabs.map(t => ({ id: t.id, label: t.label })),
     mount(root) {
-      const controls = h('aside', { class: 'af-controls cf-controls' });
-      const main = h('section', { class: 'cf-main' });
-      const head = h('div', { class: 'af-head cf-head' });
-      const bar = h('div', { class: 'tabs tabs-wrap', role: 'tablist' });
-      head.append(h('div', {}, h('h2', { class: 'af-title' }, title), h('div', { class: 'af-sub' }, sub)), bar);
-      const body = h('div', { class: 'cf-body' });
-      const learn = h('div', { class: 'cf-learn' }, h('h3', {}, 'Learn the concepts'),
-        h('div', { class: 'cf-concepts' }, ...concepts.map(c => h('details', { class: 'concept' }, h('summary', {}, c.title), h('div', { class: 'body', html: c.html })))));
-      main.append(head, body, learn);
-      root.append(h('div', { class: 'af cf ' + cls }, controls, main));
+      const D = toolShell(root, { title, sub, concepts, cls });
+      const { controls, body, tabs: bar } = D;
       let cur = null, token = 0;
-      const sess = session(id, { title, tab: () => cur && cur.id });
-      head.append(sess.toolbar()); sess.watch(root);
+      const sess = session(id, { title, tab: () => (D.inConcepts() ? 'concepts' : cur && cur.id) });
+      D.bind(sess); sess.watch(root);
       const btns = {}, cache = {};
       const setTab = async (tid, params) => {
         const t = tabs.find(x => x.id === tid) || tabs[0];
@@ -41,13 +34,14 @@ export function tabbedModule({ id, title, sub, tabs, concepts, cls = '' }) {
         if (params && inst.load) inst.load(params);
         inst.show && inst.show();
         const url = `#/${id}?tab=${t.id}`;
-        if (location.hash !== url) history.replaceState(null, '', url);
+        if (location.hash !== url && !D.inConcepts()) history.replaceState(null, '', url);
       };
       for (const t of tabs) {
         const b = h('button', { type: 'button', role: 'tab' }, t.label);
         b.addEventListener('click', () => setTab(t.id));
         bar.append(b); btns[t.id] = b;
       }
+      D.finishTabs();
       const q = new URLSearchParams(location.hash.split('?')[1] || '');
       setTab(q.get('tab') || tabs[0].id);
       this._cleanup = () => { token++; sess.dispose(); for (const k in cache) cache[k].destroy && cache[k].destroy(); };

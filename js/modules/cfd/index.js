@@ -10,6 +10,7 @@ import { concepts } from './learn.js';
 import { createMeasure, MAX_PROBES } from './measureUI.js';
 import { encodeSetup, decodeSetup } from './share.js';
 import { sendTo } from '../../lib/send.js';
+import { toolShell } from '../../lib/deck.js';
 
 const VIEWS = [
   { value: 'dye', label: 'Dye', mode: 0, title: 'Ink carried by the flow.' },
@@ -55,7 +56,7 @@ const THEORY = {
 export const cfdModule = {
   id: 'cfd',
   title: 'Fluid Flow Sandbox',
-  concepts: [...concepts, ...potentialConcepts, ...viscousConcepts],
+  concepts: [...concepts, ...potentialConcepts, ...viscousConcepts], conceptsTab: 'concepts',
   tabs: [{ id: 'live', label: 'Live flow' }, { id: 'potential', label: 'Potential flow' }, { id: 'viscous', label: 'Viscous flows' }],
   // scenes and potential-flow presets are searchable and open by link (#/cfd?s=id, #/cfd?tab=potential&p=id)
   links: [
@@ -169,10 +170,11 @@ export const cfdModule = {
     controls.append(secScene.el, secFlow.el, secDraw.el, secSel.el, secMeas.el, secSim.el, secView.el);
 
     // ---------------- main
-    const main = h('section', { class: 'cf-main' });
-    const tabBar = h('div', { class: 'tabs tabs-wrap', role: 'tablist' });
-    const head = h('div', { class: 'af-head' }, h('div', {}, h('h2', { class: 'af-title' }, 'Fluid Flow Sandbox'),
-      h('div', { class: 'af-sub' }, 'Real-time 2-D viscous flow on your GPU (lattice Boltzmann), with potential flow and the exact viscous solutions to compare.')), tabBar);
+    const D = toolShell(root, { title: 'Fluid Flow Sandbox', controls, cls: 'fs',
+      sub: 'Real-time 2-D viscous flow on your GPU (lattice Boltzmann), with potential flow and the exact viscous solutions to compare.',
+      chapters: [{ title: 'Live flow', sub: 'The lattice Boltzmann sandbox: Reynolds number, wakes, turbulence', list: concepts },
+        ...Object.values(THEORY).map(t => ({ title: t.label, list: t.concepts }))] });
+    const main = D.body, tabBar = D.tabs;
     const metrics = h('div', { class: 'metrics cf-metrics' });
     const canvas = h('canvas', { class: 'fs-gl' });
     const ov = h('canvas', { class: 'fs-ov' });
@@ -181,14 +183,11 @@ export const cfdModule = {
     const stage = h('div', { class: 'stage fs-stage' }, canvas, ov, hud, legend);
     const insEl = h('div');
     const insCard = h('div', { class: 'plot-card' }, h('div', { class: 'plot-head' }, h('h4', {}, 'What you\'re seeing')), insEl);
-    const learn = h('div', { class: 'cf-learn' }, h('h3', {}, 'Learn the concepts'),
-      h('div', { class: 'cf-concepts' }, ...concepts.map(c => h('details', { class: 'concept' }, h('summary', {}, c.title), h('div', { class: 'body', html: c.html })))));
     const measure = createMeasure({ solver: () => solver, geo: () => geo, U: U_LAT, refL: () => refL(), sym: () => S.scene.sym, scene: () => S.scene });
-    main.append(head, metrics, stage, measure.hint, measure.el, insCard, learn);
-    root.append(h('div', { class: 'af cf fs' }, controls, main));
+    main.append(metrics, stage, measure.hint, measure.el, insCard);
 
     // ---------------- tabs: the live sandbox, or one of the theory tabs (the solver stops stepping while hidden)
-    const liveControls = () => [...controls.childNodes], liveMain = [metrics, stage, measure.hint, measure.el, insCard, learn];
+    const liveControls = () => [...controls.childNodes], liveMain = [metrics, stage, measure.hint, measure.el, insCard];
     let savedLive = null, curTab = 'live', tabToken = 0, offTab = false;
     const theory = {}, tabBtns = {};
     const setTab = async id => {
@@ -201,32 +200,30 @@ export const cfdModule = {
       if (id === 'live') {
         offTab = false;
         if (savedLive) controls.replaceChildren(...savedLive);
-        main.replaceChildren(head, ...liveMain);
+        main.replaceChildren(...liveMain);
         writeHash();
         return;
       }
       offTab = true;
       if (!theory[id]) {
-        controls.replaceChildren(); main.replaceChildren(head, h('div', { class: 'hint', style: { padding: '20px' } }, 'Loading…'));
+        controls.replaceChildren(); main.replaceChildren(h('div', { class: 'hint', style: { padding: '20px' } }, 'Loading…'));
         const fn = await THEORY[id].load();
         if (my !== tabToken) return;
         const t = fn({ keep: o => o, query: q });
-        const learnT = h('div', { class: 'cf-learn' }, h('h3', {}, 'Learn the concepts'),
-          h('div', { class: 'cf-concepts' }, ...THEORY[id].concepts.map(c => h('details', { class: 'concept' }, h('summary', {}, c.title), h('div', { class: 'body', html: c.html })))));
-        t.main.append(learnT);
         theory[id] = t;
       }
       if (my !== tabToken) return;
-      controls.replaceChildren(theory[id].controls); main.replaceChildren(head, theory[id].main);
+      controls.replaceChildren(theory[id].controls); main.replaceChildren(theory[id].main);
       theory[id].show();
       const url = '#/cfd?tab=' + id;
-      if (location.hash !== url) history.replaceState(null, '', url);
+      if (location.hash !== url && !D.inConcepts()) history.replaceState(null, '', url);
     };
     for (const t of cfdModule.tabs) {
       const b = h('button', { type: 'button', role: 'tab' }, t.label);
       b.addEventListener('click', () => setTab(t.id));
       tabBar.append(b); tabBtns[t.id] = b;
     }
+    D.finishTabs();
     const octx = ov.getContext('2d');
     // first-visit hint, dismissed on the first click in the flow or after a while
     let hintSeen = false; try { hintSeen = localStorage.getItem('pteronautics-cfd-hint') === '1'; } catch { }
@@ -344,7 +341,7 @@ export const cfdModule = {
 
     function writeHash() {
       const url = `#/cfd?s=${S.scene.id}&re=${+S.Re.toPrecision(3)}&grid=${S.grid.id}&view=${S.view}${S.turb ? '' : '&turb=0'}`;
-      if (location.hash !== url) history.replaceState(null, '', url);
+      if (location.hash !== url && !D.inConcepts()) history.replaceState(null, '', url);
     }
 
     // ---------------- selection and tools
