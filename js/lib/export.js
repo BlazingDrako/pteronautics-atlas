@@ -222,12 +222,12 @@ export async function printReport({ title, controls, results }) {
       root.dataset.resolvedTheme = prev.resolved; dispatchEvent(new Event('themechange'));
     }
   }
-  const tab = document.querySelector('.af-head .tabs button.on, .cf-head .tabs button.on')?.textContent || '';
+  const tab = document.querySelector('.af-head .tabs button.on, .cf-head .tabs button.on, .fd-views button.on')?.textContent || '';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const base = location.href.split('#')[0], css = new URL('css/styles.css', base).href, tokens = new URL('css/tokens.css', base).href, kit = new URL('css/kit.css', base).href;
+  const base = location.href.split('#')[0], css = new URL('css/styles.css', base).href, tokens = new URL('css/tokens.css', base).href, kit = new URL('css/kit.css', base).href, deck = new URL('css/deck.css', base).href;
   const inputsHtml = inputs.map(g => `<div class="rp-group">${g.title ? `<h3>${esc(g.title)}</h3>` : ''}<table>${g.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>`).join('');
   const html = `<!doctype html><html data-theme="light" data-resolved-theme="light"><head><meta charset="utf-8">
-<title>${esc(title)}${tab ? ' – ' + esc(tab) : ''} – Pteronautics Atlas report</title><link rel="stylesheet" href="${tokens}"><link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${kit}">
+<title>${esc(title)}${tab ? ' – ' + esc(tab) : ''} – Pteronautics Atlas report</title><link rel="stylesheet" href="${tokens}"><link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${kit}"><link rel="stylesheet" href="${deck}">
 <style>
   body { background: #fff; color: #1a1d23; margin: 0; overflow: auto; height: auto; }
   .rp { max-width: 960px; margin: 0 auto; padding: 28px 32px 48px; }

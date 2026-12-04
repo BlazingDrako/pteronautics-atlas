@@ -80,7 +80,7 @@ function controlName(el) {
     if (l) return l;
   }
   if (aria) return aria.replace(/ value$/, '');
-  if (el.matches('button, a')) return textOf(el) || clean(el.title);
+  if (el.matches('button, a, [role=button]')) return textOf(el) || clean(el.title);
   if (el.id) { const lab = el.ownerDocument.querySelector(`label[for="${el.id}"]`); if (lab) return textOf(lab); }
   return clean(el.placeholder) || clean(el.title) || groupOf(el);
 }
@@ -108,7 +108,7 @@ export async function scan(root, doc) {
     if (el.type === 'hidden') continue;
     add('control', controlName(el), 0);
   }
-  for (const el of root.querySelectorAll('button, a[href]')) {
+  for (const el of root.querySelectorAll('button, a[href], [role=button]')) {
     if (mainBar && mainBar.contains(el)) continue;
     if (el.closest(SEL.seg) || el.closest(SEL.subTabs)) continue;
     if (el.matches(SEL.export)) { add('export', clean(el.getAttribute('aria-label')) || textOf(el)); continue; }
@@ -205,11 +205,15 @@ export async function inventory(frame, { only = null, log = () => { } } = {}) {
 // Every hard item in `base` that `cur` lacks, or has fewer of. Soft changes and additions are listed separately.
 export function compare(base, cur) {
   const missing = [], soft = [], added = [];
-  const diff = (where, a = {}, b = {}, tool = '') => {
+  // an item that left one tab of a tool but is still in the tool as often as before (a concept card now in the
+  // tool's Concepts view, say) has moved, not gone: reported, never failing
+  const totals = tabs => { const t = {}; for (const tab of Object.values(tabs || {})) for (const [k, n] of Object.entries(tab.items)) t[k] = (t[k] || 0) + n; return t; };
+  const diff = (where, a = {}, b = {}, tool = '', moved = () => false) => {
     const transient = k => (TRANSIENT[tool] || []).some(re => re.test(k));
     for (const [k, n] of Object.entries(a)) {
       const kind = k.split(':')[0], m = b[k] || 0;
       if (m >= n) continue;
+      if (HARD.includes(kind) && !transient(k) && moved(k)) { soft.push({ where, item: k, had: n, has: m, moved: true }); continue; }
       (HARD.includes(kind) && !transient(k) ? missing : soft).push({ where, item: k, had: n, has: m });
     }
     for (const k of Object.keys(b)) if (!(k in a) && !transient(k)) added.push({ where, item: k });
@@ -218,11 +222,12 @@ export function compare(base, cur) {
   for (const [id, tool] of Object.entries(base.tools)) {
     const ct = cur.tools[id];
     if (!ct) { if (!cur.partial) missing.push({ where: tool.title, item: 'tool: ' + tool.title, had: 1, has: 0 }); continue; }
+    const bt = totals(tool.tabs), ctt = totals(ct.tabs), moved = k => (ctt[k] || 0) >= (bt[k] || 0);
     for (const [tid, tab] of Object.entries(tool.tabs)) {
       const where = `${tool.title} › ${tab.label}`;
       const cTab = ct.tabs[tid];
       if (!cTab) { missing.push({ where, item: 'tab: ' + tab.label, had: 1, has: 0 }); continue; }
-      diff(where, tab.items, cTab.items, id);
+      diff(where, tab.items, cTab.items, id, moved);
     }
   }
   return { missing, soft, added };

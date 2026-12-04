@@ -3,13 +3,13 @@
 // come from one calibration constant (cars) or from the aircraft's weight (planes); drag uses published typical
 // values. Wakes, wheels, windows, fuselages and other details are drawn, not computed.
 // Built like the Supersonic tab: vehicleTab({ setHeader }) → { controls, main, side, show, hide, destroy }.
-import { h, info, section, slider, toggle, select, field, cssVar } from '../../lib/ui.js';
+import { h, info, select, cssVar } from '../../lib/ui.js';
+import { section, slider, toggle, field } from '../../lib/kit.js';
 import { solvePanels } from '../../solvers/panel2d.js';
 import { VEHICLES, defaults, solverBodies, isaDensity, outlinesOf, smoothClosed } from './vehicles.js';
 import { divergingJS } from './flowView.js';
 import { fmt as U, UNIT_SYSTEMS, unitSystem, setUnitSystem, sliderUnits } from './vehicleUnits.js';
-import { vehicleInsights, HOW } from './vehicleInsights.js';
-import { vehicleConcepts } from './vehicleLearn.js';
+import { vehicleInsights } from './vehicleInsights.js';
 
 const G0 = 9.81, RHO0 = 1.225;
 // 2-D → 3-D: C_L·A = (2-D force per unit span and dynamic pressure) × an effective width. Each race car's width is
@@ -142,10 +142,7 @@ export function vehicleTab({ setHeader, keep = o => o }) {
   const legendRow = h('div', { class: 'vh-legend' });
   const barsEl = h('div', { class: 'vh-bars' });
   const barsCard = h('div', { class: 'plot-card' }, h('div', { class: 'plot-head' }, h('div', { class: 'row' }, h('h4', {}, 'Where the force comes from'), info('Vertical force on each part. Totals are in real units; the split between the parts and how it changes with the sliders come from the panel calculation.'))), barsEl);
-  const howCard = h('div', { class: 'plot-card vh-how' }, h('div', { class: 'plot-head' }, h('h4', {}, 'How this tab works')), h('div', { html: HOW }));
-  const learn = h('div', { class: 'cf-learn' }, h('h3', {}, 'Learn the concepts'),
-    h('div', { class: 'cf-concepts' }, ...vehicleConcepts.map(c => h('details', { class: 'concept' }, h('summary', {}, c.title), h('div', { class: 'body', html: c.html })))));
-  main.append(metrics, stage, legendRow, barsCard, howCard, learn);
+  main.append(metrics, stage, legendRow, barsCard);
   const insEl = h('div');
   const side = h('div', {}, h('div', { class: 'side-section' }, h('h3', {}, 'What you\'re seeing'), insEl));
   const g = canvas.getContext('2d');

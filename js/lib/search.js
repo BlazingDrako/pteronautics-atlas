@@ -31,7 +31,7 @@ function build(modules) {
     add({ kind: planned ? 'Planned' : 'Module', title: m.title, sub: planned ? 'Planned module' : m.group, href: '#/' + m.id, icon: m.icon,
       tags: (m.features || []).join(' '), body: m.blurb, rank: planned ? 1 : 4 });
     for (const t of m.tabs || []) add({ kind: 'Tab', title: t.label, sub: m.title, href: `#/${m.id}?tab=${t.id}`, icon: m.icon, tags: m.title, rank: 3 });
-    for (const c of m.concepts || []) add({ kind: 'Concept', title: c.title, sub: m.title, href: '#/' + m.id, concept: c.title, icon: m.icon, body: strip(c.html), rank: 2 });
+    for (const c of m.concepts || []) add({ kind: 'Concept', title: c.title, sub: m.title, href: m.conceptsTab ? '#/' + m.id + '?tab=' + m.conceptsTab : '#/' + m.id, concept: c.title, icon: m.icon, body: strip(c.html), rank: 2 });
     for (const l of m.links || []) add({ kind: l.kind || 'Example', title: l.title, sub: l.sub ? `${m.title} · ${l.sub}` : m.title, href: l.href, icon: m.icon, alias: l.alias, body: l.body, rank: 2 });
   }
   const fl = byModule.formulas || { icon: 'book' };

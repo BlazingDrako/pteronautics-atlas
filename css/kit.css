@@ -38,10 +38,13 @@
 .k-seg { display: flex; gap: 2px; padding: 3px; background: var(--sunk); border: 1px solid var(--line); border-radius: calc(var(--r-sm) + 2px); min-width: 0; }
 .k-seg button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 30px; padding: 6px 10px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-2); font: 500 var(--fs-control)/1 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: background var(--t-fast), color var(--t-fast); }
 .k-seg button:hover { color: var(--text); }
+.k-seg.seg-wrap { flex-wrap: wrap; }
+.k-seg.seg-wrap button { flex: 1 0 auto; padding: 5px 8px; }
 .k-seg button.on { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
 
 /* ---------- tile buttons ---------- */
 .k-tile { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--hit); padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--text-2); font: 500 var(--fs-control)/1 var(--font); white-space: nowrap; cursor: pointer; transition: border-color var(--t-fast), color var(--t-fast), background var(--t-fast); }
+.k-tile[hidden] { display: none; }
 .k-tile svg { width: 16px; height: 16px; flex: none; }
 .k-tile-l { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .k-tile:hover { color: var(--text); border-color: var(--line-strong); }
@@ -75,9 +78,9 @@
 .k-panel { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); min-width: 0; }
 .k-panel.glass { background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
 .k-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); width: 100%; min-height: 40px; padding: 10px 14px; border: 0; background: none; color: inherit; text-align: left; font: inherit; }
-button.k-panel-head { cursor: pointer; }
-button.k-panel-head::after { content: ""; width: 7px; height: 7px; margin-right: 3px; border-right: 1.5px solid var(--text-3); border-bottom: 1.5px solid var(--text-3); transform: rotate(45deg); transition: transform var(--t-fast); flex: none; }
-.k-panel.collapsed button.k-panel-head::after { transform: rotate(-45deg); }
+.k-panel-head.toggles { cursor: pointer; }
+.k-panel-head.toggles::after { content: ""; width: 7px; height: 7px; margin-right: 3px; border-right: 1.5px solid var(--text-3); border-bottom: 1.5px solid var(--text-3); transform: rotate(45deg); transition: transform var(--t-fast); flex: none; }
+.k-panel.collapsed .k-panel-head.toggles::after { transform: rotate(-45deg); }
 .k-panel-title { margin: 0; font: 500 var(--fs-label)/1.2 var(--font); color: var(--text-3); letter-spacing: 0; text-transform: none; }
 .k-panel-body { padding: 2px 14px 14px; }
 .k-panel.collapsed .k-panel-body { display: none; }

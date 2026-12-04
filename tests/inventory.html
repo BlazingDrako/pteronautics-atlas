@@ -57,7 +57,7 @@ baseline has that this build lacks is a removed capability. Your saved settings 
     html += missing.length
       ? `<div class="r bad"><b>${missing.length} capabilities missing</b><div class="d">${missing.map(m => esc(`${m.where}  —  ${m.item}${m.had > 1 ? `  (${m.has} of ${m.had})` : ''}`)).join('\n')}</div></div>`
       : `<div class="r ok"><b>Nothing missing.</b> Every capability in the baseline is still reachable.</div>`;
-    if (soft.length) html += `<div class="r warn"><b>${soft.length} soft changes</b> (headings, drawn views, live-simulation results)<div class="d">${soft.map(m => esc(`${m.where}  —  ${m.item}  (${m.has} of ${m.had})`)).join('\n')}</div></div>`;
+    if (soft.length) html += `<div class="r warn"><b>${soft.length} soft changes</b> (headings, drawn views, live-simulation results, items moved to another view of the same tool)<div class="d">${soft.map(m => esc(`${m.where}  —  ${m.item}  (${m.has} of ${m.had})${m.moved ? ', moved within the tool' : ''}`)).join('\n')}</div></div>`;
     if (added.length) html += `<div class="r"><b>${added.length} new items</b><div class="d">${added.map(m => esc(`${m.where}  —  ${m.item}`)).join('\n')}</div></div>`;
     out.innerHTML = html;
     window.__inventoryReport = { missing, soft, added };

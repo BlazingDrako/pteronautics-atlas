@@ -1,0 +1,118 @@
+/* Pteronautics Atlas — the flight-deck shell for a tool: a top bar with the tool's views, a stage the picture fills,
+   an inputs dock that floats over the stage or pins as a column, a layers panel, a readout strip with an
+   "All numbers" panel, and everything else (plots, notes) below the stage. Reads only css/tokens.css.
+   Airfoil Lab is the first tool built on it (js/modules/airfoil/index.js). */
+
+/* anything the deck hides with the hidden attribute stays hidden, whatever display its class sets */
+.fd [hidden] { display: none !important; }
+
+.fd { --fd-top-h: 64px; --dock-w: 300px; display: flex; flex-direction: column; height: 100vh; min-width: 0; background: var(--bg); }
+
+/* ---------- top bar ---------- */
+.fd-top { display: flex; align-items: center; gap: var(--s3) var(--s4); flex-wrap: wrap; padding: var(--s3) var(--s4) 0; min-width: 0; border-bottom: 1px solid var(--line); }
+.fd-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 240px; padding-bottom: var(--s2); }
+.fd-id .af-title { font: 600 var(--fs-title)/1.1 var(--font); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-id .af-sub { font: 400 var(--fs-label)/1.3 var(--mono); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-id .af-sub:empty::before { content: '\00a0'; }
+.fd-top .k-status { margin-bottom: var(--s2); }
+.fd-top .as-toolbar { margin: 0 0 var(--s2) auto; border-color: var(--line); background: var(--surface); border-radius: var(--r-sm); }
+/* the views: a quiet text bar with an accent underline, one line, scrolls sideways when narrow */
+.fd-views.tabs { order: 10; flex: 1 0 100%; display: flex; gap: var(--s1); margin: 0; padding: 0; background: none; border: 0; border-radius: 0; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+.fd-views.tabs::-webkit-scrollbar { display: none; }
+.fd-views.tabs button { flex: none; position: relative; padding: 10px 12px 12px; border-radius: 0; background: none; color: var(--text-3); font: 500 var(--fs-control)/1 var(--font); white-space: nowrap; box-shadow: none; }
+.fd-views.tabs button:hover:not(.on) { color: var(--text); }
+.fd-views.tabs button.on { background: none; color: var(--text); box-shadow: none; }
+.fd-views.tabs button.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: var(--r-pill); background: var(--accent); }
+.fd-views.tabs button.fd-concepts-tab { margin-left: auto; }
+
+/* ---------- scrolling body: dock column + main ---------- */
+.fd-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.fd-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); padding: var(--s3) var(--s4) var(--s5); align-items: start; }
+.fd.dock-pinned .fd-grid { grid-template-columns: var(--dock-w) minmax(0, 1fr); }
+.fd.dock-pinned.dock-hidden .fd-grid { grid-template-columns: auto minmax(0, 1fr); }
+.fd-main { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+
+/* ---------- the inputs dock ---------- */
+.fd-dock { display: flex; flex-direction: column; min-height: 0; width: var(--dock-w); max-width: 100%; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--shadow-lg); z-index: 5; }
+.fd-dock-head { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s2) var(--s2) var(--s4); border-bottom: 1px solid var(--line); }
+.fd-dock-head h3 { margin: 0 auto 0 0; font: 600 var(--fs-control)/1 var(--font); color: var(--text); }
+.fd-dock-head .k-tile { min-height: 30px; padding: 5px 9px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.fd-dock .af-controls { flex: 1; min-height: 0; overflow-y: auto; border: 0; background: none; overscroll-behavior: contain; }
+.fd-dock[hidden] { display: none; }
+.fd.dock-hidden .fd-dock { width: auto; }
+.fd.dock-hidden .fd-dock .af-controls { display: none; }
+.fd.dock-hidden .fd-dock-head { border-bottom: 0; }
+/* floating over the stage */
+.fd.dock-float .fd-stagewrap > .fd-dock { position: absolute; left: var(--s3); top: var(--s3); max-height: calc(100% - var(--strip-h, 84px) - 2 * var(--s3)); }
+/* pinned: a sticky column beside the content */
+.fd.dock-pinned .fd-grid > .fd-dock { position: sticky; top: var(--s3); max-height: calc(100dvh - var(--fd-top-h) - 2 * var(--s3)); box-shadow: none; background: var(--surface); }
+/* stacked on narrow screens: under the picture, full width */
+.fd.dock-stack .fd-dock { position: static; width: auto; max-height: none; box-shadow: none; background: var(--surface); }
+.fd.dock-stack .fd-dock .af-controls { overflow: visible; }
+
+/* sections inside the dock: quiet, ruled */
+.fd-dock .k-panel { border: 0; border-radius: 0; background: none; border-bottom: 1px solid var(--line); }
+.fd-dock .k-panel:last-child { border-bottom: 0; }
+.fd-dock .section { border-bottom: 1px solid var(--line); }
+
+/* ---------- the stage ---------- */
+.fd-stagewrap { position: relative; height: max(480px, calc(100dvh - var(--fd-top-h) - var(--s3) * 2)); border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line); background: var(--stage); }
+.fd.dock-stack .fd-stagewrap { height: auto; overflow: visible; border: 0; background: none; display: flex; flex-direction: column; gap: var(--s3); }
+.fd-stagewrap > .fd-flow { position: absolute; inset: 0; display: flex; }
+.fd.dock-stack .fd-stagewrap > .fd-flow { position: relative; inset: auto; height: min(70vh, 520px); border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line); }
+.fd-flow .stage { flex: 1; min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
+/* overlays the flow view draws: keep them clear of the dock, the layers and the strip */
+.fd.dock-float .fd-flow .stage-tools { left: calc(var(--dock-w) + 2 * var(--s3)); top: var(--s3); }
+.fd.dock-float.dock-hidden .fd-flow .stage-tools { left: calc(140px + 2 * var(--s3)); }
+.fd-flow .stage .legend { left: auto; right: var(--s3); bottom: calc(var(--strip-h, 84px) + 2 * var(--s3)); background: var(--glass); border-color: var(--line); border-radius: var(--r-sm); font-size: var(--fs-label); }
+.fd.dock-stack .fd-flow .stage .legend { bottom: var(--s3); }
+.fd-flow .stage .readout { background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border-color: var(--line-strong); border-radius: var(--r-sm); font-size: var(--fs-label); }
+.fd-flow .stage .hint-overlay { top: auto; bottom: calc(var(--strip-h, 84px) + 2 * var(--s3)); font-size: var(--fs-label); }
+.fd-flow .stage.pitching, .fd-flow .stage.pitching canvas { cursor: grabbing !important; }
+
+/* layers: a glass panel at the top right */
+.fd-layers { position: absolute; right: var(--s3); top: var(--s3); width: 220px; z-index: 4; }
+.fd-layers .k-panel-body { padding-top: 0; }
+.fd-layers .k-seg { margin-bottom: var(--s2); }
+.fd-layers .k-switch-row { min-height: 32px; }
+.fd.dock-stack .fd-layers { position: static; width: auto; }
+
+/* readout strip and every other number */
+.fd-strip { position: absolute; left: 50%; bottom: var(--s3); transform: translateX(-50%); width: min(820px, calc(100% - 2 * var(--s3))); z-index: 4; }
+.fd.dock-float .fd-strip { left: calc(50% + (var(--dock-w) + var(--s3)) / 2); width: min(820px, calc(100% - var(--dock-w) - 3 * var(--s3))); }
+.fd.dock-float.dock-hidden .fd-strip { left: 50%; width: min(820px, calc(100% - 2 * var(--s3))); }
+.fd.dock-stack .fd-strip, .fd.dock-stack .fd-nums { position: static; transform: none; width: auto; }
+.fd-strip .k-strip { box-shadow: var(--shadow-lg); }
+.fd-nums { position: absolute; right: var(--s3); bottom: calc(var(--strip-h, 84px) + 2 * var(--s3)); width: min(560px, calc(100% - 2 * var(--s3))); z-index: 4; }
+.fd-nums[hidden] { display: none; }
+.fd-nums .k-panel-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; padding: 0; background: var(--line); border-radius: 0 0 var(--r-lg) var(--r-lg); overflow: hidden; }
+.fd-nums .k-ro { background: var(--surface); }
+.fd-nums .k-ro-d { height: auto; white-space: normal; line-height: 1.3; }
+
+/* ---------- below the stage: plots and notes ---------- */
+.fd .plots, .fd .polar-grid { gap: var(--s4); }
+.fd .plot-card, .fd .panel { background: var(--surface); border-color: var(--line); border-radius: var(--r-lg); box-shadow: none; }
+.fd .plot-card h4 { font: 600 var(--fs-control)/1.3 var(--font); }
+.fd-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--s4); align-items: start; }
+.fd-side .side-section { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); padding: var(--s4); }
+.fd-side .side-section h3 { font: 500 var(--fs-label)/1.2 var(--font); text-transform: none; letter-spacing: 0; color: var(--text-3); }
+.fd .insight .t { font-size: var(--fs-control); }
+.fd .insight .d { font-size: var(--fs-label); line-height: 1.45; }
+.fd-to-concepts { align-self: flex-start; justify-self: start; }
+
+/* ---------- concepts view ---------- */
+.fd-concepts { display: flex; flex-direction: column; gap: var(--s6); max-width: 1240px; padding: var(--s3) 0 var(--s6); }
+.fd-chapter > h2 { font: 600 var(--fs-title)/1.1 var(--font); letter-spacing: -.02em; margin: 0 0 var(--s1); }
+.fd-chapter > p { margin: 0 0 var(--s4); color: var(--text-3); font-size: var(--fs-control); }
+.fd-chapter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--s3); align-items: start; }
+.fd-chapter .concept { margin: 0; border-color: var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.fd-chapter .concept summary { padding: var(--s3) var(--s4); font: 600 var(--fs-control)/1.3 var(--font); }
+.fd-chapter .concept .body { padding: var(--s3) var(--s4) var(--s4); font-size: var(--fs-control); line-height: 1.55; }
+.fd-chapter.current > h2::after { content: "this view"; margin-left: var(--s3); padding: 3px 8px; vertical-align: middle; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent); font: 500 var(--fs-label)/1 var(--font); letter-spacing: 0; }
+
+/* ---------- narrow ---------- */
+@media (max-width: 760px) {
+  .fd-top { padding: var(--s3) var(--s3) 0; }
+  .fd-grid { padding: var(--s3); }
+  .fd-nums .k-panel-body { grid-template-columns: minmax(0, 1fr); }
+}

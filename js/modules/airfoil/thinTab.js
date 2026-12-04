@@ -1,12 +1,12 @@
 // Airfoil Lab › Thin airfoil: Glauert's thin-airfoil theory on a NACA, parabolic, flapped or hand-drawn piecewise
 // camber line, or the inverse problem (a cubic camber line for a target lift and moment). Shows the camber line with
 // its chordwise loading, the Fourier coefficients, and dz/dx against its truncated Fourier series.
-import { h, section, select, field, segmented, toggle } from '../../lib/ui.js';
+import { h, select } from '../../lib/ui.js';
+import { section, field, segmented, toggle } from '../../lib/kit.js';
 import { Plot } from '../../lib/plot.js';
 import * as T from '../../solvers/airfoilTheory.js';
 import { FieldCanvas, metricsGrid, card, bound, put, css, canvasBox } from '../cfd/fieldCommon.js';
 import { theoryShell, D, f3 } from './theoryCommon.js';
-import { thinConcepts } from './learn.js';
 
 const KINDS = [
   { value: 'naca', label: 'NACA 4- or 5-digit' },
@@ -21,7 +21,7 @@ export function thinTab({ setHeader, keep = o => o }) {
     kind: 'piece', code: '2412', pts: [[0.25, 0.1], [0.5, 0.1], [0.75, 0.06]], h: 0.04, xh: 0.75, delta: 10,
     clT: 0.4, cmT: 0.0, alpha: 2, nTerms: 6, ex: 3, panels: true, visible: false,
   });
-  const { controls, main, side, notes } = theoryShell(thinConcepts);
+  const { controls, main, side, notes } = theoryShell();
   const metrics = metricsGrid();
   const fc = new FieldCanvas({ height: '300px' });
   const vCard = card('Camber line and loading', 'The camber line (vertical scale exaggerated) with arrows showing the chordwise lift loading ΔCp = Cp,lower − Cp,upper. Triangle: aerodynamic center (c/4); diamond: center of pressure.');

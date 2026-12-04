@@ -106,6 +106,14 @@ Atlas is moving to one design language shared with Pteronautics Hangar (the "fli
   it sideways to scrub (Shift for fine steps) or click it to type. Readouts show where they sit in a sane range with a
   bar, turn coral outside their limits, and show the change since the last value for two seconds.
 - **`tests/kit.html`** shows every component in dark and light side by side.
+- **`css/deck.css`** is the flight-deck shell a tool sits in (Airfoil Lab is the reference, `js/modules/airfoil/index.js`):
+  a top bar with the tool's views, a stage the picture fills, an inputs dock that floats over the stage (Analyze), pins
+  as a column (other views, or the Pin tile) or stacks under the picture on narrow screens, a Layers panel, a readout
+  strip of the key numbers with an **All numbers** tile (N) for the rest, and the notes under the stage. The dock's
+  Hide tile (I) folds it away. The airfoil itself is a handle: drag it to pitch about the quarter chord.
+- **Concepts view:** concept cards are not mixed into the working views. Each tool gets a **Concepts** view (last in
+  its view bar) with one chapter per view, the chapter of the view you came from marked; the module declares
+  `conceptsTab: 'concepts'` so search links concept results there.
 - **`python3 tests/style_lint.py`** is a ratchet on raw values: hex colours and pixel font sizes in `css/` and `js/`,
   and pixel radii in CSS, are counted per file against `tests/style-baseline.json`. No file may gain any and new files
   must have none; when a change removes some, run it with `--update` to lower the baseline.
@@ -151,7 +159,8 @@ in red. New items are listed too, but never fail. Your own saved settings are pu
 
 Items are named by what the user sees, not by CSS class, so restyling keeps them. The few selectors used to find
 things (tab bars, field labels, number tiles…) are all in `SEL` at the top of `tests/inventory.js`; when the new
-component kit changes the markup, update `SEL` so the same items are still found. Renaming a label on purpose shows
+component kit changes the markup, update `SEL` so the same items are still found. An item that leaves one view of a tool but is still in the tool as often as before (a concept card moved to
+Concepts, say) is reported as moved, not missing. Renaming a label on purpose shows
 up as one missing and one new item: check it's the same capability, then download a new baseline.
 
 Limits: it does not open dialogs, menus or drawers that only appear after a click on a non-segmented control,

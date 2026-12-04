@@ -1,16 +1,16 @@
 // Airfoil Lab › Vortex panels: how panel methods work, one matrix at a time. Discrete (lumped) vortices on the camber
 // line with the 1/4–3/4 rule, or linear-strength vortex panels on the surface (Kuethe & Chow) for a NACA section or a
 // triangle. Shows the geometry with strengths, the influence matrix, the pressure and convergence with panel count.
-import { h, section, select, field, segmented, toggle } from '../../lib/ui.js';
+import { h, select } from '../../lib/ui.js';
+import { section, field, segmented, toggle } from '../../lib/kit.js';
 import { Plot } from '../../lib/plot.js';
 import * as T from '../../solvers/airfoilTheory.js';
 import { FieldCanvas, metricsGrid, card, bound, put, css, canvasBox, diverging, bgRgb } from '../cfd/fieldCommon.js';
 import { theoryShell, D, f3 } from './theoryCommon.js';
-import { panelConcepts } from './learn.js';
 
 export function panelsTab({ setHeader, keep = o => o }) {
   const S = keep({ method: 'lumped', code: '2412', shape: 'naca', t: 0.1, N: 6, Np: 40, spacing: 'uniform', alpha: 4, visible: false });
-  const { controls, main, side, notes } = theoryShell(panelConcepts);
+  const { controls, main, side, notes } = theoryShell();
   const metrics = metricsGrid();
   const fc = new FieldCanvas({ height: '280px' });
   const gCard = card('Geometry and strengths', ''); gCard.append(fc.el);

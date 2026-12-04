@@ -1,7 +1,8 @@
 // Airfoil Lab › Supersonic tab: shock-expansion theory on sharp sections (instant), or live 2-D Euler
 // CFD on any airfoil, including round-nose NACA sections with a detached bow shock.
 // Reuses the Shocks & Nozzles field renderer, its CFD solver and the shared gas-dynamics library.
-import { h, section, slider, segmented, toggle, select, field, info, icon, cssVar, fmtSI } from '../../lib/ui.js';
+import { h, select, info, icon, cssVar, fmtSI } from '../../lib/ui.js';
+import { section, slider, segmented, toggle, field } from '../../lib/kit.js';
 import { Plot } from '../../lib/plot.js';
 import { FieldStage, body as drawBody, line, label, arrow } from '../compressible/field.js';
 import { metricsGrid, stageLayers, card } from '../compressible/common.js';
@@ -10,7 +11,6 @@ import { Euler2D } from '../../solvers/euler2d.js';
 import { AirfoilSession } from '../../solvers/mfoil/api.js';
 import { solveSupersonic, sharpAirfoil, explainFailure, SHAPES, DEG } from '../../solvers/supersonic.js';
 import { thetaMax } from '../../solvers/gasdyn.js';
-import { superConcepts } from './learn.js';
 import { drawSupersonicTheory } from '../compressible/supersonicDraw.js';
 
 const G = 1.4;
@@ -99,9 +99,6 @@ export function supersonicTab({ getAnalyzeGeom, setHeader, keep = o => o }) {
   const side = h('div');
   const insEl = h('div');
   side.append(h('div', { class: 'side-section' }, h('h3', {}, 'What you\'re seeing'), insEl));
-  const learn = h('div', { class: 'side-section' }, h('h3', {}, 'Learn the concepts'));
-  for (const c of superConcepts) learn.append(h('details', { class: 'concept' }, h('summary', {}, c.title), h('div', { class: 'body', html: c.html })));
-  side.append(learn);
 
   // ---------------- geometry + solve ----------------
   function buildGeom() {

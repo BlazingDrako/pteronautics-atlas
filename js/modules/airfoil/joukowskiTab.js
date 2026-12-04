@@ -1,16 +1,16 @@
 // Airfoil Lab › Joukowski: flow round a circle mapped to an airfoil by z = ζ + 1/ζ. Drag the circle's center in the
 // ζ-plane; the airfoil, its streamlines and pressure follow in the z-plane, with the Kutta circulation and exact lift.
-import { h, section, field, segmented, toggle } from '../../lib/ui.js';
+import { h } from '../../lib/ui.js';
+import { section, field, segmented, toggle } from '../../lib/kit.js';
 import { Plot } from '../../lib/plot.js';
 import { contours } from '../../lib/contour.js';
 import * as T from '../../solvers/airfoilTheory.js';
 import { FieldCanvas, metricsGrid, card, bound, put, css, diverging, bgRgb } from '../cfd/fieldCommon.js';
 import { theoryShell, D, f3 } from './theoryCommon.js';
-import { joukConcepts } from './learn.js';
 
 export function joukowskiTab({ setHeader, keep = o => o }) {
   const S = keep({ mx: -0.08, my: 0.08, alpha: 5, color: true, stream: true, kutta: true, visible: false });
-  const { controls, main, side, notes } = theoryShell(joukConcepts);
+  const { controls, main, side, notes } = theoryShell();
   const metrics = metricsGrid();
   const fz = new FieldCanvas({ height: '330px' }), fzeta = new FieldCanvas({ height: '330px' });
   const zCard = card('Circle plane ζ', 'Flow past a circle: uniform stream, doublet and vortex. Drag the center (dot). The circle always passes through ζ = 1 (the square), which becomes the trailing edge.'); zCard.append(fzeta.el);

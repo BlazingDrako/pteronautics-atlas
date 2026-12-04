@@ -456,9 +456,28 @@ export class FlowView {
       this.view.scale = ns;
       this.onViewChange(false);
     }, { passive: false });
-    let drag = null;
-    c.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, cx: this.view.cx, cz: this.view.cz }; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; });
+    let drag = null, pitch = null;
+    const local = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    // the foil itself is a handle: drag it to pitch about the quarter chord (the owner sets onPitch/getAlpha)
+    const angleAt = e => { const [wx, wz] = this.toWorld(...local(e)); return [Math.atan2(wz, wx - 0.25) * 180 / Math.PI, Math.hypot(wx - 0.25, wz)]; };
+    c.addEventListener('pointerdown', e => {
+      c.setPointerCapture(e.pointerId);
+      if (this.onPitch && this.hitFoil(...local(e))) {
+        const [th, r] = angleAt(e);
+        pitch = { a0: this.getAlpha ? this.getAlpha() : this.res?.alpha || 0, th0: th, y0: e.clientY, near: r < 0.12, last: null };
+        this.stage.classList.add('pitching'); this.readout.style.display = 'none';
+        return;
+      }
+      drag = { x: e.clientX, y: e.clientY, cx: this.view.cx, cz: this.view.cz }; c.style.cursor = 'grabbing';
+    });
     c.addEventListener('pointermove', e => {
+      if (pitch) {
+        let d;
+        if (pitch.near) d = (pitch.y0 - e.clientY) * 0.1;
+        else { d = pitch.th0 - angleAt(e)[0]; d = ((d + 540) % 360) - 180; }
+        pitch.last = pitch.a0 + d; this.onPitch(pitch.last, false);
+        return;
+      }
       if (drag) {
         this.view.cx = drag.cx - (e.clientX - drag.x) * this.view.scale;
         this.view.cz = drag.cz + (e.clientY - drag.y) * this.view.scale;
@@ -468,15 +487,35 @@ export class FlowView {
       }
       this.showReadout(e);
     });
-    c.addEventListener('pointerup', () => { if (drag) { drag = null; c.style.cursor = 'grab'; this.onViewChange(true); } });
+    const endPitch = () => { if (!pitch) return; const a = pitch.last; pitch = null; this.stage.classList.remove('pitching'); if (a != null) this.onPitch(a, true); };
+    c.addEventListener('pointerup', () => { endPitch(); if (drag) { drag = null; c.style.cursor = 'grab'; this.onViewChange(true); } });
+    c.addEventListener('pointercancel', endPitch);
     c.addEventListener('pointerleave', () => { this.readout.style.display = 'none'; });
     c.addEventListener('dblclick', () => this.resetView());
+  }
+
+  // is the screen point (X, Y) on the foil, or within 10 px of its outline?
+  hitFoil(X, Y) {
+    const f = this.res?.foil; if (!f) return false;
+    const [px, pz] = this.toWorld(X, Y), tol = 10 * this.view.scale, xs = f.x, zs = f.z, n = xs.length;
+    let inside = false, d2 = Infinity;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const xi = xs[i], zi = zs[i], xj = xs[j], zj = zs[j];
+      if ((zi > pz) !== (zj > pz) && px < (xj - xi) * (pz - zi) / (zj - zi) + xi) inside = !inside;
+      const dx = xi - xj, dz = zi - zj, L2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((px - xj) * dx + (pz - zj) * dz) / L2));
+      d2 = Math.min(d2, (xj + t * dx - px) ** 2 + (zj + t * dz - pz) ** 2);
+    }
+    return inside || d2 < tol * tol;
   }
 
   showReadout(e) {
     const res = this.res; if (!res || !res.ok) return;
     const r = this.oCanvas.getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top;
     const [x, z] = this.toWorld(X, Y);
+    const onFoil = this.onPitch && this.hitFoil(X, Y);
+    this.oCanvas.style.cursor = onFoil ? 'pointer' : 'grab';
+    if (onFoil) { this.readout.textContent = 'Drag to change α'; return this.placeReadout(X, Y); }
     const f = evalPoint(res, x, z);
     if (f.inside) { this.readout.style.display = 'none'; return; }
     const q = Math.hypot(f.u, f.v) / res.Vinf, cp = cpFromSpeed(q * res.Vinf, res);
@@ -488,6 +527,9 @@ export class FlowView {
       extra = `<br>local Mach ${Ml.toFixed(3)}`;
     }
     this.readout.innerHTML = `x/c ${x.toFixed(3)}  z/c ${z.toFixed(3)}<br>V/V∞ ${q.toFixed(3)}<br>Cp ${cp.toFixed(3)}${extra}`;
+    this.placeReadout(X, Y);
+  }
+  placeReadout(X, Y) {
     this.readout.style.display = 'block';
     const tw = this.readout.offsetWidth;
     this.readout.style.left = Math.min(X + 14, this.W - tw - 6) + 'px';

@@ -231,14 +231,27 @@ export function status(text = '', state = 'idle') {
 // ---- panel: a titled group of controls (glass when it floats over the stage) ----
 export function panel(title, { glass = false, collapsible = false, collapsed = false, right = null } = {}) {
   const body = h('div', { class: 'k-panel-body' });
-  const head = h(collapsible ? 'button' : 'div', { class: 'k-panel-head', type: collapsible ? 'button' : null, 'aria-expanded': collapsible ? String(!collapsed) : null },
+  // a div acting as a button, so controls passed in `right` are never nested inside a <button>
+  const head = h('div', { class: 'k-panel-head' + (collapsible ? ' toggles' : ''), role: collapsible ? 'button' : null, tabindex: collapsible ? 0 : null, 'aria-expanded': collapsible ? String(!collapsed) : null },
     h('h3', { class: 'k-panel-title' }, title), right);
   const el = h('section', { class: 'k-panel' + (glass ? ' glass' : '') + (collapsed ? ' collapsed' : '') }, head, body);
-  if (collapsible) head.addEventListener('click', e => {
-    if (right && right.contains(e.target)) return;
-    const c = el.classList.toggle('collapsed'); head.setAttribute('aria-expanded', String(!c));
-  });
+  if (collapsible) {
+    const flip = () => { const c = el.classList.toggle('collapsed'); head.setAttribute('aria-expanded', String(!c)); };
+    head.addEventListener('click', e => { if (right && right.contains(e.target)) return; flip(); });
+    head.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === head) { e.preventDefault(); flip(); } });
+  }
   return { el, body };
+}
+
+// ---- drop-in replacements for ui.js `section` and `field`, so a tool moves to the kit by changing its import ----
+export function section(title, { collapsible = false, collapsed = false, right = null } = {}) {
+  const p = panel(title, { collapsible, collapsed, right });
+  return { el: p.el, body: p.body };
+}
+export function field(label, control, tip, hint) {
+  return h('div', { class: 'k-field' },
+    h('div', { class: 'k-top' }, labelEl(label, tip)),
+    control, hint ? h('div', { class: 'k-hint' }, hint) : null);
 }
 
 // ---- physics colour ramps (read from tokens, so they follow the theme and the skins) ----

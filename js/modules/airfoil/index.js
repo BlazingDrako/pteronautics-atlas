@@ -1,12 +1,15 @@
 // Airfoil Lab: interactive viscous/inviscid airfoil analysis with flow visualization.
-import { h, section, slider, segmented, toggle, select, field, info, icon, cssVar, fmtSI, downloadText, parseNum } from '../../lib/ui.js';
+import { h, select, info, icon, cssVar, fmtSI, downloadText, parseNum } from '../../lib/ui.js';
+import { section, slider, segmented, toggle, field, panel, readout, strip, tile, status as statusPill } from '../../lib/kit.js';
 import { Plot } from '../../lib/plot.js';
 import { FlowView } from './flowView.js';
 import { makeInsights } from './insights.js';
 import { session, toast } from '../../lib/state.js';
 import { sendSection, sendTo } from '../../lib/send.js';
 import { encodeSetup } from '../cfd/share.js';
-import { concepts, thinConcepts, joukConcepts, panelConcepts, blConcepts } from './learn.js';
+import { concepts, thinConcepts, joukConcepts, panelConcepts, blConcepts, superConcepts } from './learn.js';
+import { vehicleConcepts } from './vehicleLearn.js';
+import { HOW } from './vehicleInsights.js';
 import { presets, parseCoordinates } from './airfoilIO.js';
 import { supersonicTab } from './supersonicTab.js';
 import { vehicleTab } from './vehicleTab.js';
@@ -16,7 +19,17 @@ import { panelsTab } from './panelsTab.js';
 import { blTab } from './blTab.js';
 
 // every tab, in order: [id, label]
-const TAB_LIST = [['analyze', 'Analyze'], ['polar', 'Polar sweep'], ['thin', 'Thin airfoil'], ['jouk', 'Joukowski'], ['panels', 'Vortex panels'], ['bl', 'Boundary layer'], ['super', 'Supersonic'], ['vehicles', 'Vehicle aero']];
+const TAB_LIST = [['analyze', 'Analyze'], ['polar', 'Polar sweep'], ['thin', 'Thin airfoil'], ['jouk', 'Joukowski'], ['panels', 'Vortex panels'], ['bl', 'Boundary layer'], ['super', 'Supersonic'], ['vehicles', 'Vehicle aero'], ['concepts', 'Concepts']];
+// the Concepts view: one chapter per view, in the same order
+const CHAPTERS = [
+  { tab: 'analyze', title: 'Viscous analysis', sub: 'Panel method, boundary layer, transition and stall', list: concepts },
+  { tab: 'thin', title: 'Thin airfoil theory', sub: 'Camber, angle of attack and the lift slope of 2π', list: thinConcepts },
+  { tab: 'jouk', title: 'Joukowski transform', sub: 'Flow past a cylinder, mapped onto an airfoil', list: joukConcepts },
+  { tab: 'panels', title: 'Vortex panels', sub: 'Building any shape out of vortex sheets', list: panelConcepts },
+  { tab: 'bl', title: 'Boundary layer', sub: 'The thin viscous layer that sets drag and stall', list: blConcepts },
+  { tab: 'super', title: 'Supersonic sections', sub: 'Shocks, expansion fans and wave drag', list: superConcepts },
+  { tab: 'vehicles', title: 'Vehicle aero', sub: 'Wings, bodies and ground effect on whole vehicles', list: [{ title: 'How the Vehicle aero view works', html: HOW }, ...vehicleConcepts] },
+];
 import { VEHICLES } from './vehicles.js';
 
 class SolverClient {
@@ -55,7 +68,7 @@ const RUN_COLORS = ['#3aa0d8', '#ff7a6b', '#22c55e', '#e5484d', '#a78bfa', '#14b
 export const airfoilModule = {
   id: 'airfoil',
   title: 'Airfoil Lab',
-  tabs: TAB_LIST.map(([id, label]) => ({ id, label })), concepts: [...concepts, ...thinConcepts, ...joukConcepts, ...panelConcepts, ...blConcepts],
+  tabs: TAB_LIST.map(([id, label]) => ({ id, label })), concepts: CHAPTERS.flatMap(c => c.list), conceptsTab: 'concepts',
   links: VEHICLES.map(v => ({ title: v.label, sub: 'Vehicle aero · ' + v.group, href: '#/airfoil?tab=vehicles&v=' + v.id, alias: v.id, body: v.blurb })),
   mount(root) {
     const sess = session('airfoil', { title: 'Airfoil Lab', tab: () => (S.tab === 'analyze' ? null : S.tab) });
@@ -71,10 +84,20 @@ export const airfoilModule = {
     const el = {};
 
     // ---------------- layout ----------------
+    // the flight deck: top bar, then a scrolling grid of the inputs dock and the main column
     const controls = h('aside', { class: 'af-controls' });
-    const main = h('section', { class: 'af-main' });
-    const side = h('aside', { class: 'af-side' });
-    root.append(h('div', { class: 'af' }, controls, h('div', { class: 'af-scroll' }, main, side)));
+    const main = h('section', { class: 'fd-main' });
+    const side = h('div', { class: 'fd-side' });
+    const top = h('header', { class: 'fd-top' });
+    const dockHide = tile({ label: 'Hide', key: 'i', title: 'Hide or show the inputs', onClick: () => setDock({ hidden: !ui.hidden }) });
+    const dockPin = tile({ label: 'Pin', pressed: false, title: 'Pin the inputs beside the picture, or let them float over it', onClick: on => setDock({ pinned: on }) });
+    const dock = h('aside', { class: 'fd-dock', 'aria-label': 'Inputs' }, h('div', { class: 'fd-dock-head' }, h('h3', {}, 'Inputs'), dockPin.el, dockHide.el), controls);
+    const grid = h('div', { class: 'fd-grid' }, main);
+    const deck = h('div', { class: 'fd af dock-float' }, top, h('div', { class: 'fd-scroll' }, grid));
+    root.append(deck);
+    // remembered per browser with the rest of the tool's settings
+    const ui = sess.keep('deck', { pinned: false, hidden: false, nums: false });
+    new ResizeObserver(() => deck.style.setProperty('--fd-top-h', top.offsetHeight + 'px')).observe(top);
 
     // ---------------- controls: airfoil ----------------
     const secA = section('Airfoil');
@@ -202,51 +225,58 @@ export const airfoilModule = {
     // ---------------- main: header ----------------
     el.title = h('h2', { class: 'af-title' }, 'NACA 2412');
     el.sub = h('div', { class: 'af-sub' }, '');
-    el.status = h('span', { class: 'status busy' }, h('span', { class: 'dot' }), h('span', {}, 'Solving…'));
-    const tabs = h('div', { class: 'tabs tabs-wrap', role: 'tablist' });
+    el.status = statusPill('Solving…', 'busy');
+    const tabs = h('div', { class: 'tabs fd-views', role: 'tablist', 'aria-label': 'Views' });
     const tabBtns = {};
     for (const [k, label] of TAB_LIST) {
-      const b = h('button', { type: 'button', role: 'tab' }, label);
+      const b = h('button', { type: 'button', role: 'tab', class: k === 'concepts' ? 'fd-concepts-tab' : null }, label);
       b.addEventListener('click', () => setTab(k));
       tabs.append(b); tabBtns[k] = b;
     }
-    main.append(h('div', { class: 'af-head' }, h('div', {}, el.title, el.sub), el.status, tabs, sess.toolbar()));
+    top.append(h('div', { class: 'fd-id' }, el.title, el.sub), el.status.el, sess.toolbar(), tabs);
     sess.watch(root);
 
     // ---------------- main: analyze view ----------------
-    const analyze = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px', flex: '1 0 auto' } });
-    const metrics = h('div', { class: 'metrics' });
-    const metric = (k, tip) => {
-      const v = h('div', { class: 'v' }, '—'), s = h('div', { class: 's' }, '');
-      metrics.append(h('div', { class: 'metric' }, h('div', { class: 'k' }, k, tip ? info(tip) : null), v, s));
-      return { v, s };
-    };
-    el.m = {
-      lift: metric('Lift', 'Lift force per meter of span: L = cl · ½ρV² · c, in sea-level air with the chord set under Flow conditions.'),
-      drag: metric('Drag', 'Drag force per meter of span: D = cd · ½ρV² · c, in sea-level air with the chord set under Flow conditions.'),
-      cl: metric('Lift cl', 'Lift coefficient: lift per unit span divided by dynamic pressure × chord.'),
-      cd: metric('Drag cd', 'Drag coefficient (total, from the wake momentum deficit). 1 drag count = 0.0001.'),
-      ld: metric('L/D', 'Lift-to-drag ratio — the efficiency of the section.'),
-      cm: metric('Moment cm', 'Pitching moment about the quarter chord (positive nose-up).'),
-      xtr: metric('Transition x/c', 'Where the boundary layer becomes turbulent on the upper / lower surface.'),
-      alpha: metric('α / time', 'Angle of attack (solved for, in target-cl mode) and solver time.'),
-    };
-    analyze.append(metrics);
-    el.flowWrap = h('div', { style: { display: 'flex', flex: '1 0 auto', height: 'max(420px, 56vh)' } });
-    analyze.append(el.flowWrap);
+    // the stage: the flow fills it; inputs, layers and readouts float over it
+    const analyze = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 'var(--s4)' } });
+    const stageWrap = h('div', { class: 'fd-stagewrap' });
+    el.flowWrap = h('div', { class: 'fd-flow' });
+    stageWrap.append(el.flowWrap);
+    analyze.append(stageWrap);
     const flow = new FlowView(el.flowWrap);
-    flow.stage.style.flex = '1';
 
-    // layers panel inside the stage (collapsible so it never hides the flow)
-    const layersHead = h('button', { class: 'layers-head', type: 'button', 'aria-expanded': 'true' }, h('h4', {}, 'Layers'), h('span', { class: 'chev', html: '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>' }));
-    const layers = h('div', { class: 'layers' }, layersHead);
-    const layersBody = h('div', { class: 'layers-body' });
-    layersHead.addEventListener('click', () => { const c = layers.classList.toggle('collapsed'); layersHead.setAttribute('aria-expanded', String(!c)); });
-    if (flow.stage.clientWidth && flow.stage.clientWidth < 900 || innerWidth < 1300) layers.classList.add('collapsed');
+    // every number, each with the same label as before; four of them also sit in the strip
+    const ro = (label, tip, o = {}) => readout({ label, info: tip, ...o });
+    el.m = {
+      lift: ro('Lift', 'Lift force per meter of span: L = cl · ½ρV² · c, in sea-level air with the chord set under Flow conditions.'),
+      drag: ro('Drag', 'Drag force per meter of span: D = cd · ½ρV² · c, in sea-level air with the chord set under Flow conditions.'),
+      cl: ro('Lift cl', 'Lift coefficient: lift per unit span divided by dynamic pressure × chord.', { digits: 4, range: [-0.5, 2] }),
+      cd: ro('Drag cd', 'Drag coefficient (total, from the wake momentum deficit). 1 drag count = 0.0001.', { digits: 5, range: [0, 0.04] }),
+      ld: ro('L/D', 'Lift-to-drag ratio — the efficiency of the section.', { digits: 1, range: [0, 160] }),
+      cm: ro('Moment cm', 'Pitching moment about the quarter chord (positive nose-up).', { digits: 4, range: [-0.25, 0.1] }),
+      xtr: ro('Transition x/c', 'Where the boundary layer becomes turbulent on the upper / lower surface.'),
+      alpha: ro('α / time', 'Angle of attack (solved for, in target-cl mode) and solver time.'),
+    };
+    // the strip shows the key four; the All numbers panel shows all eight
+    const key4 = { cl: ro('Lift cl', null, { digits: 4, range: [-0.5, 2] }), cd: ro('Drag cd', null, { digits: 5, range: [0, 0.04] }), ld: ro('L/D', null, { digits: 1, range: [0, 160] }), lift: ro('Lift', null) };
+    const numsTile = tile({ label: 'All numbers', key: 'n', pressed: false, title: 'Every result for this solution', onClick: on => setNums(on) });
+    const stripEl = h('div', { class: 'fd-strip' }, strip(Object.values(key4), numsTile));
+    const nums = panel('All numbers', { glass: true });
+    nums.el.classList.add('fd-nums');
+    nums.body.append(...Object.values(el.m).map(m => m.el));
+    stageWrap.append(nums.el, stripEl);
+    new ResizeObserver(() => deck.style.setProperty('--strip-h', stripEl.offsetHeight + 'px')).observe(stripEl);
+    function setNums(on) { ui.nums = !!on; nums.el.hidden = !ui.nums; numsTile.set(ui.nums); }
+    setNums(ui.nums);
+    // a value goes to the full panel and, if it is one of the four, to the strip too
+    const show = (k, v, sub) => { el.m[k].set(v, { sub }); if (key4[k]) key4[k].set(v, { sub }); };
+
+    // layers: what is drawn on the stage
+    const layers = panel('Layers', { glass: true, collapsible: true, collapsed: innerWidth < 1300 });
+    layers.el.classList.add('fd-layers');
     const fieldSel = segmented([{ value: 'cp', label: 'Pressure' }, { value: 'speed', label: 'Speed' }, { value: 'none', label: 'Off' }], 'cp', v => flow.setLayers({ field: v }));
-    layers.append(layersBody);
-    layersBody.append(h('div', { style: { marginBottom: '6px' } }, fieldSel.el));
-    const lay = (k, label, on, sw, tip) => layersBody.append(toggle(label, on, v => flow.setLayers({ [k]: v }), { swatch: sw, tip }).el);
+    layers.body.append(fieldSel.el);
+    const lay = (k, label, on, sw, tip) => layers.body.append(toggle(label, on, v => flow.setLayers({ [k]: v }), { swatch: sw, tip }).el);
     lay('streamlines', 'Streamlines', true, null, 'Lines of constant stream function. Equal flow passes between neighbors, so lines bunch up where air speeds up.');
     lay('particles', 'Particles', true, null, 'Tracer particles moving with the local velocity.');
     lay('bl', 'Boundary layer', true, null, 'Displacement thickness δ*, exaggerated. Teal = laminar, purple = turbulent, red = separated.');
@@ -254,9 +284,17 @@ export const airfoilModule = {
     lay('forces', 'Forces', true, null, 'Lift (perpendicular to the oncoming flow) and drag (×10, parallel to it), at the quarter chord.');
     lay('markers', 'Labels', true);
     const blScale = slider({ label: 'BL exaggeration', min: 1, max: 20, step: 1, value: 4, format: v => '×' + Math.round(v), onInput: v => flow.setBLScale(v) });
-    blScale.el.style.marginTop = '6px';
-    layersBody.append(blScale.el);
-    flow.stage.append(layers);
+    layers.body.append(blScale.el);
+    stageWrap.append(layers.el);
+
+    // grab the airfoil to pitch it (the rest of the stage still pans and zooms)
+    flow.onPitch = (a, final) => {
+      if (S.oper.mode !== 'alpha') { S.oper.mode = 'alpha'; modeSeg.set('alpha'); syncVisibility(); }
+      a = Math.round(Math.min(20, Math.max(-10, a)) * 10) / 10;
+      S.oper.alpha = a; alpha.set(a);
+      if (final) solveNow(); else schedule();
+    };
+    flow.getAlpha = () => S.oper.alpha;
 
     // plots
     const plots = h('div', { class: 'plots' });
@@ -286,18 +324,47 @@ export const airfoilModule = {
     convPlot.wrap.style.height = '150px';
     el.convNote = h('div', { class: 'hint' });
     convSec.append(el.convNote);
-    const learnSec = h('div', { class: 'side-section' }, h('h3', {}, 'Learn the concepts'));
-    for (const c of concepts) learnSec.append(h('details', { class: 'concept' }, h('summary', {}, c.title), h('div', { class: 'body', html: c.html })));
-    side.append(insSec, convSec, learnSec);
+    side.append(insSec, convSec);
+    // under every view: its notes, then a way into its chapter of the Concepts view
+    const toConcepts = tile({ label: 'Concepts for this view', title: 'Open this view\'s chapter in Concepts', onClick: () => setTab('concepts') });
+    toConcepts.el.classList.add('fd-to-concepts');
+    const sideWrap = h('div', { class: 'fd-side-wrap', style: { display: 'flex', flexDirection: 'column', gap: 'var(--s4)' } }, side, toConcepts.el);
+
+    // ---------------- concepts view: every concept card in Airfoil Lab, one chapter per view ----------------
+    const chapterEls = {};
+    const conceptsView = h('div', { class: 'fd-concepts', hidden: true },
+      ...CHAPTERS.map(c => (chapterEls[c.tab] = h('section', { class: 'fd-chapter' }, h('h2', {}, c.title), h('p', {}, c.sub),
+        h('div', { class: 'fd-chapter-grid' }, ...c.list.map(x => h('details', { class: 'concept', open: true }, h('summary', {}, x.title), h('div', { class: 'body', html: x.html }))))))));
+    main.append(conceptsView, sideWrap);
+
+    // ---------------- the dock: floats over the stage, pins beside it, or stacks under it on narrow screens ----------------
+    let lastTab = 'analyze';
+    function placeDock() {
+      const narrow = deck.clientWidth < 900;
+      const mode = S.tab === 'concepts' ? 'none' : narrow ? 'stack' : S.tab === 'analyze' && !ui.pinned ? 'float' : 'pinned';
+      deck.classList.toggle('dock-float', mode === 'float');
+      deck.classList.toggle('dock-pinned', mode === 'pinned');
+      deck.classList.toggle('dock-stack', mode === 'stack');
+      deck.classList.toggle('dock-hidden', !!ui.hidden);
+      dock.hidden = S.tab === 'concepts';
+      dockPin.el.hidden = S.tab !== 'analyze' || narrow;
+      dockPin.set(!!ui.pinned);
+      dockHide.el.querySelector('.k-tile-l').textContent = ui.hidden ? 'Show' : 'Hide';
+      const home = mode === 'float' ? stageWrap : mode === 'pinned' ? grid : S.tab === 'analyze' ? stageWrap : main;
+      if (mode !== 'none' && dock.parentNode !== home) {
+        if (home === grid || home === main) home.prepend(dock); else stageWrap.insertBefore(dock, layers.el);
+      }
+      requestAnimationFrame(() => flow.resize());
+    }
+    function setDock(o) { Object.assign(ui, o); placeDock(); }
+    new ResizeObserver(() => { const n = deck.clientWidth < 900; if (n !== placeDock.narrow) { placeDock.narrow = n; placeDock(); } }).observe(deck);
 
     // sea-level ISA air: ρ = 1.225 kg/m³, ν = 1.461e-5 m²/s
     function paintForces(res) {
       const V = res.Re * 1.4607e-5 / S.chord, q = 0.5 * 1.225 * V * V, c = res.coef;
       const L = c.cl * q * S.chord, D = res.viscous ? c.cd * q * S.chord : 0;
-      el.m.lift.v.textContent = fmtForce(L);
-      el.m.lift.s.textContent = `per m span · V = ${V < 10 ? V.toFixed(1) : V.toFixed(0)} m/s`;
-      el.m.drag.v.textContent = res.viscous ? fmtForce(D) : '0 (ideal)';
-      el.m.drag.s.textContent = `per m span · c = ${fmtLen(S.chord)}`;
+      show('lift', fmtForce(L), `per m span · V = ${V < 10 ? V.toFixed(1) : V.toFixed(0)} m/s`);
+      show('drag', res.viscous ? fmtForce(D) : '0 (ideal)', `per m span · c = ${fmtLen(S.chord)}`);
     }
 
     // ---------------- solver wiring ----------------
@@ -316,13 +383,11 @@ export const airfoilModule = {
       setStatus('busy', 'Solving…');
       client.solve(spec());
     }
-    function setStatus(kind, text) {
-      el.status.className = 'status ' + kind;
-      el.status.lastChild.textContent = text;
-    }
+    // the tabs report ok | bad | busy | warn; the pill speaks good | bad | busy | warn
+    function setStatus(kind, text) { el.status.set(text, { ok: 'good' }[kind] || kind); }
     let pendingRes = null;
     function onResult(res) {
-      if (S.tab === 'super' || S.tab === 'vehicles') { pendingRes = res; return; } // shown when the user comes back
+      if (ALT[S.tab] || S.tab === 'concepts') { pendingRes = res; return; } // shown when the user comes back
       S.res = res;
       if (!res || !res.ok) {
         setStatus('bad', res && res.error ? 'Error' : 'No solution');
@@ -335,20 +400,14 @@ export const airfoilModule = {
       el.title.textContent = res.name;
       el.sub.textContent = `${res.viscous ? 'Viscous' : 'Inviscid'} · α = ${res.alpha.toFixed(2)}° · Re = ${fmtSI(res.Re)} · M = ${res.Ma.toFixed(2)} · ${res.N - 1} panels`;
       const c = res.coef;
-      el.m.cl.v.textContent = c.cl.toFixed(4);
-      el.m.cl.s.textContent = `cl/α ≈ ${(Math.abs(res.alpha) > 0.5 ? c.cl / res.alpha : NaN).toFixed(3)} per °`.replace('NaN', '—');
-      el.m.cd.v.textContent = res.viscous ? c.cd.toFixed(5) : '0 (ideal)';
-      el.m.cd.s.textContent = res.viscous ? `friction ${c.cdf.toFixed(5)} · pressure ${c.cdp.toFixed(5)}` : 'no viscosity → no drag';
-      el.m.ld.v.textContent = res.viscous && c.cd > 0 ? (c.cl / c.cd).toFixed(1) : '∞';
-      el.m.ld.s.textContent = res.viscous ? `${(c.cd * 1e4).toFixed(1)} drag counts` : '';
+      show('cl', c.cl, `cl/α ≈ ${(Math.abs(res.alpha) > 0.5 ? c.cl / res.alpha : NaN).toFixed(3)} per °`.replace('NaN', '—'));
+      show('cd', res.viscous ? c.cd : '0 (ideal)', res.viscous ? `friction ${c.cdf.toFixed(5)} · pressure ${c.cdp.toFixed(5)}` : 'no viscosity → no drag');
+      show('ld', res.viscous && c.cd > 0 ? c.cl / c.cd : '∞', res.viscous ? `${(c.cd * 1e4).toFixed(1)} drag counts` : '');
       paintForces(res);
-      el.m.cm.v.textContent = c.cm.toFixed(4);
-      el.m.cm.s.textContent = c.cm < 0 ? 'nose-down' : 'nose-up';
+      show('cm', c.cm, c.cm < 0 ? 'nose-down' : 'nose-up');
       const xtrTxt = t => t.x === null ? 'TE' : t.x.toFixed(2);
-      el.m.xtr.v.textContent = res.viscous ? `${xtrTxt(res.transition[1])} / ${xtrTxt(res.transition[0])}` : '—';
-      el.m.xtr.s.textContent = res.viscous ? 'upper / lower' : 'inviscid';
-      el.m.alpha.v.textContent = res.alpha.toFixed(2) + '°';
-      el.m.alpha.s.textContent = `${res.timeMs.toFixed(0)} ms`;
+      show('xtr', res.viscous ? `${xtrTxt(res.transition[1])} / ${xtrTxt(res.transition[0])}` : '—', res.viscous ? 'upper / lower' : 'inviscid');
+      show('alpha', res.alpha.toFixed(2) + '°', `${res.timeMs.toFixed(0)} ms`);
       if (S.oper.mode === 'cl') { alpha.set(res.alpha); }
       flow.setResult(res);
       drawPlots();
@@ -515,26 +574,38 @@ export const airfoilModule = {
     };
     const alt = {}; let curAlt = null, saved = null;
     function setTab(k) {
+      if (S.tab && S.tab !== 'concepts') lastTab = S.tab;
       S.tab = k;
+      conceptsView.hidden = k !== 'concepts';
+      sideWrap.style.display = k === 'concepts' ? 'none' : 'flex';
+      for (const [t, c] of Object.entries(chapterEls)) c.classList.toggle('current', k === 'concepts' && t === lastTab);
       for (const [kk, b] of Object.entries(tabBtns)) { b.classList.toggle('on', kk === k); b.setAttribute('aria-selected', kk === k); }
       analyze.style.display = k === 'analyze' ? 'flex' : 'none';
       polar.style.display = k === 'polar' ? 'flex' : 'none';
       if (curAlt && curAlt !== k) { // leave the open supersonic/vehicle tab and restore the analysis panels
         alt[curAlt].hide();
         controls.replaceChildren(...saved.controls); side.replaceChildren(...saved.side);
-        el.title.textContent = saved.title; el.sub.textContent = saved.sub; el.status.className = saved.status; el.status.lastChild.textContent = saved.statusText;
+        el.title.textContent = saved.title; el.sub.textContent = saved.sub; el.status.set(saved.statusText, saved.status);
         curAlt = null;
       }
       if (ALT[k] && curAlt !== k) {
-        if (!alt[k]) { alt[k] = ALT[k](); main.append(alt[k].main); }
-        saved = { controls: [...controls.childNodes], side: [...side.childNodes], title: el.title.textContent, sub: el.sub.textContent, status: el.status.className, statusText: el.status.lastChild.textContent };
+        if (!alt[k]) { alt[k] = ALT[k](); main.insertBefore(alt[k].main, conceptsView); }
+        saved = { controls: [...controls.childNodes], side: [...side.childNodes], title: el.title.textContent, sub: el.sub.textContent, status: el.status.el.dataset.state, statusText: el.status.el.textContent };
         controls.replaceChildren(alt[k].controls); side.replaceChildren(alt[k].side);
         curAlt = k; alt[k].show();
       }
-      if (!ALT[k] && pendingRes) { const r = pendingRes; pendingRes = null; onResult(r); }
+      if (!ALT[k] && k !== 'concepts' && pendingRes) { const r = pendingRes; pendingRes = null; lastTitle = null; onResult(r); }
       if (k !== 'vehicles') { const url = k === 'analyze' ? '#/airfoil' : `#/airfoil?tab=${k}`; if (location.hash !== url) history.replaceState(null, '', url); }
       if (k === 'analyze') { flow.resize(); drawPlots(); }
+      if (k === 'concepts') {
+        if (!lastTitle) lastTitle = { t: el.title.textContent, s: el.sub.textContent };
+        el.title.textContent = 'Concepts'; el.sub.textContent = 'Every concept card in Airfoil Lab, one chapter per view';
+        const c = chapterEls[lastTab]; if (c) requestAnimationFrame(() => c.scrollIntoView({ block: 'start' }));
+      } else if (lastTitle && !ALT[k]) { el.title.textContent = lastTitle.t; el.sub.textContent = lastTitle.s; }
+      if (k !== 'concepts' && !ALT[k]) lastTitle = null;
+      placeDock();
     }
+    let lastTitle = null;
     const tab0 = new URLSearchParams(location.hash.split('?')[1] || '').get('tab');
     setTab(tabBtns[tab0] ? tab0 : 'analyze');
     solveNow();

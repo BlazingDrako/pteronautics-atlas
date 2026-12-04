@@ -2,14 +2,14 @@
 // profiles (Blasius at β = 0), the momentum integral with assumed profiles, Thwaites' method on any edge velocity
 // ue(x) with laminar separation, and turbulent layers: the 1/7 power law, the law of the wall, flat-plate skin
 // friction with transition and the drag of a fuselage by the flat-plate analogy.
-import { h, section, select, field, segmented, fmtSI } from '../../lib/ui.js';
+import { h, select, fmtSI } from '../../lib/ui.js';
+import { section, field, segmented } from '../../lib/kit.js';
 import { Plot } from '../../lib/plot.js';
 import { compileReal } from '../../lib/expr.js';
 import * as B from '../../solvers/boundaryLayer.js';
 import { atmosphere } from '../../solvers/atmosphere.js';
 import { metricsGrid, card, bound, put, css, canvasBox, resultRows } from '../cfd/fieldCommon.js';
 import { theoryShell, f3 } from './theoryCommon.js';
-import { blConcepts } from './learn.js';
 
 const NU_AIR = 1.5e-5;
 const mm = v => isFinite(v) ? (v * 1e3 < 0.1 ? (v * 1e3).toExponential(2) : (v * 1e3).toFixed(v * 1e3 < 10 ? 3 : 1)) + ' mm' : '—';
@@ -20,7 +20,7 @@ export function blTab({ setHeader, keep = o => o }) {
     ueCase: 'howarth', ueExpr: 'U*(1 - x/L)', ueU: 10, ueL: 1, ueA: 10, ueR: 0.1, ueNu: 1.5e-5,
     Rex: 1e6, ReL: 1e7, Retr: 5e5, law: 'prandtl', bodyL: 38, bodyD: 3.76, bodyV: 230, bodyAlt: 11000, visible: false,
   });
-  const { controls, main, side, notes } = theoryShell(blConcepts);
+  const { controls, main, side, notes } = theoryShell();
   const metrics = metricsGrid();
   const pic = canvasBox('cf-chart', '230px');
   const picCard = card('', ''); picCard.append(pic.el);
