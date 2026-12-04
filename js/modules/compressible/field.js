@@ -77,10 +77,15 @@ export class FieldStage {
     if (this.trail.width !== cw || this.trail.height !== ch) { this.trail.width = cw; this.trail.height = ch; }
     this.clearTrails = true;
     const b = this.scene.bounds, pad = this.scene.pad ?? 16;
-    const s = Math.min((W - 2 * pad) / (b.x1 - b.x0), (H - 2 * pad - (this.scene.padBottom || 0)) / (b.y1 - b.y0));
+    // the owner may say what floats over the stage (insets() → { l, r, t, b } in css px): fit the scene into the rest
+    let I = (this.insets && this.insets()) || {};
+    const il = I.l || 0, ir = I.r || 0, it = I.t || 0, ib = (I.b || 0) + (this.scene.padBottom || 0);
+    if (W - il - ir < 260 || H - it - ib < 160) I = null;
+    const Wf = I ? W - il - ir : W, Hf = I ? H - it - ib : H - (this.scene.padBottom || 0), x0f = I ? il : 0, y0f = I ? it : 0;
+    const s = Math.min((Wf - 2 * pad) / (b.x1 - b.x0), (Hf - 2 * pad) / (b.y1 - b.y0));
     const cx = 0.5 * (b.x0 + b.x1), cy = 0.5 * (b.y0 + b.y1);
     // anchor 'left': start the scene at the left edge (like a nozzle whose plume runs off to the right) instead of centering it
-    const ox = this.scene.anchor === 'left' ? pad - b.x0 * s : W / 2 - cx * s, oy = (H - (this.scene.padBottom || 0)) / 2 + cy * s;
+    const ox = this.scene.anchor === 'left' ? x0f + pad - b.x0 * s : x0f + Wf / 2 - cx * s, oy = y0f + Hf / 2 + cy * s;
     this.T = { W, H, dpr, s, sx: x => ox + x * s, sy: y => oy - y * s, wx: X => (X - ox) / s, wy: Y => (oy - Y) / s };
     return true;
   }

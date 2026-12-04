@@ -84,7 +84,13 @@ baseline has that this build lacks is a removed capability. Your saved settings 
   });
   $('#save').addEventListener('click', async () => {
     if (!confirm('Replace the baseline with this run? Anything missing from it will no longer be checked.')) return;
-    const r = await fetch('inventory/baseline.json', { method: 'POST', body: JSON.stringify(result, null, 1) }).catch(() => null);
+    // a run of some tools replaces only those tools in the baseline
+    let out = result;
+    if (result.partial) {
+      const base = await fetch('inventory/baseline.json', { cache: 'no-store' }).then(x => x.json());
+      out = { ...base, generated: result.generated, tools: { ...base.tools, ...result.tools } };
+    }
+    const r = await fetch('inventory/baseline.json', { method: 'POST', body: JSON.stringify(out, null, 1) }).catch(() => null);
     status.textContent = r && r.ok ? 'Saved tests/inventory/baseline.json' : 'Could not save (needs python3 serve.py); download it instead';
     if (r && r.ok) report(result, result);
   });

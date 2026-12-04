@@ -53,15 +53,29 @@ export class FlowView {
   get W() { return this.stage.clientWidth; }
   get H() { return this.stage.clientHeight; }
 
+  // the part of the stage nothing floats over: the owner may set insets() → { l, r, t, b } in css px
+  freeArea() {
+    const i = (this.insets && this.insets()) || {}, l = i.l || 0, r = i.r || 0, t = i.t || 0, b = i.b || 0;
+    const ok = this.W - l - r >= 260 && this.H - t - b >= 160; // too little room: ignore the overlays
+    return ok ? { l, r, t, b, w: this.W - l - r, h: this.H - t - b } : { l: 0, r: 0, t: 0, b: 0, w: this.W, h: this.H };
+  }
+  // put world point (x, z) at the middle of the free area
+  centerOn(x, z, scale) {
+    const f = this.freeArea();
+    this.view = { scale, cx: x - (f.l - f.r) / 2 * scale, cz: z + (f.t - f.b) / 2 * scale };
+  }
   resetView() {
-    const W = this.W || 800;
-    this.view = { cx: 0.5, cz: 0, scale: 1.65 / Math.max(300, W) };
+    this.userMoved = false;
+    this.centerOn(0.5, 0, 1.65 / Math.max(300, this.freeArea().w || 800));
     this.onViewChange(true);
   }
   zoomTo(cx, cz, width) {
-    this.view = { cx, cz, scale: width / this.W };
+    this.userMoved = true;
+    this.centerOn(cx, cz, width / this.freeArea().w);
     this.onViewChange(true);
   }
+  // the overlays moved (inputs pinned, hidden, layers opened): keep the airfoil centred unless the user moved the view
+  recenter() { if (this.W && this.H && !this.userMoved) this.resetView(); }
 
   rect() {
     const { cx, cz, scale } = this.view, W = this.W, H = this.H;
@@ -73,12 +87,11 @@ export class FlowView {
   resize() {
     const dpr = Math.min(devicePixelRatio || 1, 2), W = this.W, H = this.H;
     if (!W || !H) return;
-    if (!this.view.scale) this.view.scale = 1.65 / Math.max(300, W);
     for (const c of [this.glCanvas, this.pCanvas, this.oCanvas]) {
       c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
     }
     this.dpr = dpr;
-    this.onViewChange(true);
+    if (!this.view.scale || !this.userMoved) this.resetView(); else this.onViewChange(true);
   }
 
   setLayers(l) { Object.assign(this.layers, l); this.render(); if (l.particles !== undefined) this.clearParticles(); }
@@ -454,6 +467,7 @@ export class FlowView {
       this.view.cx = wx - (X - this.W / 2) * ns;
       this.view.cz = wz + (Y - this.H / 2) * ns;
       this.view.scale = ns;
+      this.userMoved = true;
       this.onViewChange(false);
     }, { passive: false });
     let drag = null, pitch = null;
@@ -479,6 +493,7 @@ export class FlowView {
         return;
       }
       if (drag) {
+        this.userMoved = true;
         this.view.cx = drag.cx - (e.clientX - drag.x) * this.view.scale;
         this.view.cz = drag.cz + (e.clientY - drag.y) * this.view.scale;
         this.onViewChange(false);

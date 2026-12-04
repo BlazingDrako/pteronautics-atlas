@@ -192,6 +192,17 @@ export async function inventory(frame, { only = null, log = () => { } } = {}) {
           const first = sub.querySelector('button'); if (first && first.isConnected) { first.click(); await settle(doc); }
         }
         tool.tabs[tabId] = { label, items: Object.fromEntries([...items].sort()) };
+        // views reached from a switch inside a tab rather than the tab bar (Airfoil Lab › Analyze › Supersonic)
+        for (const vb of [...view.querySelectorAll('[data-view]')]) {
+          if (!vb.isConnected || tool.tabs[vb.dataset.view]) continue;
+          const vLabel = textOf(vb);
+          vb.click(); await sleep(60); await settle(doc, { quiet: 400, max: 4000 });
+          log(`${t.title} › ${vLabel}`);
+          const vItems = await scan(view, doc);
+          await crawlModes(view, doc, vItems, log);
+          tool.tabs[vb.dataset.view] = { label: vLabel, items: Object.fromEntries([...vItems].sort()) };
+          if (b && b.isConnected) { b.click(); await sleep(60); await settle(doc, { quiet: 400, max: 4000 }); }
+        }
       }
       out.tools[t.id] = tool;
     }

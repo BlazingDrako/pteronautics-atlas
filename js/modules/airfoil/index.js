@@ -1,6 +1,6 @@
 // Airfoil Lab: interactive viscous/inviscid airfoil analysis with flow visualization.
 import { h, select, info, icon, cssVar, fmtSI, downloadText, parseNum } from '../../lib/ui.js';
-import { section, slider, segmented, toggle, field, panel, readout, strip, tile, status as statusPill } from '../../lib/kit.js';
+import { section, slider, segmented, toggle, field, panel, readout, strip, tile, shortcut, status as statusPill } from '../../lib/kit.js';
 import { Plot } from '../../lib/plot.js';
 import { FlowView } from './flowView.js';
 import { makeInsights } from './insights.js';
@@ -91,7 +91,14 @@ export const airfoilModule = {
     const top = h('header', { class: 'fd-top' });
     const dockHide = tile({ label: 'Hide', key: 'i', title: 'Hide or show the inputs', onClick: () => setDock({ hidden: !ui.hidden }) });
     const dockPin = tile({ label: 'Pin', pressed: false, title: 'Pin the inputs beside the picture, or let them float over it', onClick: on => setDock({ pinned: on }) });
-    const dock = h('aside', { class: 'fd-dock', 'aria-label': 'Inputs' }, h('div', { class: 'fd-dock-head' }, h('h3', {}, 'Inputs'), dockPin.el, dockHide.el), controls);
+    // Analyze has two speed ranges on the same stage: the viscous panel solver below Mach 1, shocks and
+    // expansions above it (the Supersonic view, ?tab=super)
+    const regime = segmented([{ value: 'analyze', label: 'Subsonic' }, { value: 'super', label: 'Supersonic', title: 'Shock-expansion theory or live Euler CFD' }],
+      'analyze', v => setTab(v), { label: 'Speed range' });
+    regime.el.querySelectorAll('button')[1].dataset.view = 'super'; // the capability inventory visits it as a view of its own
+    const regimeRow = h('div', { class: 'fd-regime' }, regime.el, h('kbd', { class: 'k-kbd', title: 'Shortcut: switch speed range' }, 'M'));
+    shortcut('m', regime.el, () => setTab(S.tab === 'super' ? 'analyze' : 'super'));
+    const dock = h('aside', { class: 'fd-dock', 'aria-label': 'Inputs' }, h('div', { class: 'fd-dock-head' }, h('h3', {}, 'Inputs'), dockPin.el, dockHide.el), regimeRow, controls);
     const grid = h('div', { class: 'fd-grid' }, main);
     const deck = h('div', { class: 'fd af dock-float' }, top, h('div', { class: 'fd-scroll' }, grid));
     root.append(deck);
@@ -229,6 +236,7 @@ export const airfoilModule = {
     const tabs = h('div', { class: 'tabs fd-views', role: 'tablist', 'aria-label': 'Views' });
     const tabBtns = {};
     for (const [k, label] of TAB_LIST) {
+      if (k === 'super') continue; // reached from Analyze's speed range switch
       const b = h('button', { type: 'button', role: 'tab', class: k === 'concepts' ? 'fd-concepts-tab' : null }, label);
       b.addEventListener('click', () => setTab(k));
       tabs.append(b); tabBtns[k] = b;
@@ -341,22 +349,39 @@ export const airfoilModule = {
     let lastTab = 'analyze';
     function placeDock() {
       const narrow = deck.clientWidth < 900;
-      const mode = S.tab === 'concepts' ? 'none' : narrow ? 'stack' : S.tab === 'analyze' && !ui.pinned ? 'float' : 'pinned';
+      const big = S.tab === 'analyze' || S.tab === 'super', sw = S.tab === 'super' && alt.super ? alt.super.stageWrap : stageWrap;
+      const mode = S.tab === 'concepts' ? 'none' : narrow ? 'stack' : big && !ui.pinned ? 'float' : 'pinned';
+      regimeRow.hidden = !big; regime.set(S.tab === 'super' ? 'super' : 'analyze');
       deck.classList.toggle('dock-float', mode === 'float');
       deck.classList.toggle('dock-pinned', mode === 'pinned');
       deck.classList.toggle('dock-stack', mode === 'stack');
       deck.classList.toggle('dock-hidden', !!ui.hidden);
       dock.hidden = S.tab === 'concepts';
-      dockPin.el.hidden = S.tab !== 'analyze' || narrow;
+      dockPin.el.hidden = !big || narrow;
       dockPin.set(!!ui.pinned);
       dockHide.el.querySelector('.k-tile-l').textContent = ui.hidden ? 'Show' : 'Hide';
-      const home = mode === 'float' ? stageWrap : mode === 'pinned' ? grid : S.tab === 'analyze' ? stageWrap : main;
+      const home = mode === 'float' ? sw : mode === 'pinned' ? grid : big ? sw : main;
       if (mode !== 'none' && dock.parentNode !== home) {
-        if (home === grid || home === main) home.prepend(dock); else stageWrap.insertBefore(dock, layers.el);
+        if (home === grid || home === main) home.prepend(dock);
+        else if (home === stageWrap) stageWrap.insertBefore(dock, layers.el);
+        else home.append(dock);
       }
-      requestAnimationFrame(() => flow.resize());
+      requestAnimationFrame(() => { if (S.tab === 'analyze') flow.resize(); if (alt.super) alt.super.stage.dirty = true; });
     }
     function setDock(o) { Object.assign(ui, o); placeDock(); }
+    // what floats over the stage, so the airfoil opens centred in the open part of it and the stage's own tiles
+    // sit clear of the inputs
+    flow.insets = () => {
+      if (!deck.classList.contains('dock-float')) return {};
+      const st = stageWrap.getBoundingClientRect(), d = dock.getBoundingClientRect(), L = layers.el.getBoundingClientRect(), s = stripEl.getBoundingClientRect();
+      return { l: ui.hidden ? 0 : d.right - st.left, r: layers.el.classList.contains('collapsed') ? 0 : st.right - L.left, b: st.bottom - s.top };
+    };
+    new ResizeObserver(() => {
+      deck.style.setProperty('--dock-vis-w', dock.offsetWidth + 'px');
+      if (S.tab === 'analyze') flow.recenter();
+      if (S.tab === 'super' && alt.super) alt.super.stage.dirty = true;
+    }).observe(dock);
+    new ResizeObserver(() => flow.recenter()).observe(layers.el);
     new ResizeObserver(() => { const n = deck.clientWidth < 900; if (n !== placeDock.narrow) { placeDock.narrow = n; placeDock(); } }).observe(deck);
 
     // sea-level ISA air: ρ = 1.225 kg/m³, ν = 1.461e-5 m²/s
@@ -380,7 +405,7 @@ export const airfoilModule = {
       schedTimer = setTimeout(solveNow, S.oper.viscous ? 30 : 10);
     }
     function solveNow() {
-      setStatus('busy', 'Solving…');
+      if (!ALT[S.tab] && S.tab !== 'concepts') setStatus('busy', 'Solving…'); // another view owns the header
       client.solve(spec());
     }
     // the tabs report ok | bad | busy | warn; the pill speaks good | bad | busy | warn
@@ -579,7 +604,8 @@ export const airfoilModule = {
       conceptsView.hidden = k !== 'concepts';
       sideWrap.style.display = k === 'concepts' ? 'none' : 'flex';
       for (const [t, c] of Object.entries(chapterEls)) c.classList.toggle('current', k === 'concepts' && t === lastTab);
-      for (const [kk, b] of Object.entries(tabBtns)) { b.classList.toggle('on', kk === k); b.setAttribute('aria-selected', kk === k); }
+      const vk = k === 'super' ? 'analyze' : k;
+      for (const [kk, b] of Object.entries(tabBtns)) { b.classList.toggle('on', kk === vk); b.setAttribute('aria-selected', kk === vk); }
       analyze.style.display = k === 'analyze' ? 'flex' : 'none';
       polar.style.display = k === 'polar' ? 'flex' : 'none';
       if (curAlt && curAlt !== k) { // leave the open supersonic/vehicle tab and restore the analysis panels
@@ -589,7 +615,18 @@ export const airfoilModule = {
         curAlt = null;
       }
       if (ALT[k] && curAlt !== k) {
-        if (!alt[k]) { alt[k] = ALT[k](); main.insertBefore(alt[k].main, conceptsView); }
+        if (!alt[k]) {
+        alt[k] = ALT[k](); main.insertBefore(alt[k].main, conceptsView);
+        if (k === 'super') {
+          const a = alt.super, box = () => a.stageWrap.querySelector('.layers');
+          a.stage.insets = () => {
+            if (!deck.classList.contains('dock-float')) return {};
+            const st = a.stageWrap.getBoundingClientRect(), d = dock.getBoundingClientRect(), L = box(), sb = a.stageWrap.querySelector('.fd-strip').getBoundingClientRect();
+            return { l: ui.hidden ? 0 : d.right - st.left, r: L && !L.classList.contains('collapsed') ? st.right - L.getBoundingClientRect().left : 0, b: st.bottom - sb.top };
+          };
+          new ResizeObserver(() => { a.stage.dirty = true; }).observe(box() || a.stageWrap);
+        }
+      }
         saved = { controls: [...controls.childNodes], side: [...side.childNodes], title: el.title.textContent, sub: el.sub.textContent, status: el.status.el.dataset.state, statusText: el.status.el.textContent };
         controls.replaceChildren(alt[k].controls); side.replaceChildren(alt[k].side);
         curAlt = k; alt[k].show();
@@ -607,7 +644,7 @@ export const airfoilModule = {
     }
     let lastTitle = null;
     const tab0 = new URLSearchParams(location.hash.split('?')[1] || '').get('tab');
-    setTab(tabBtns[tab0] ? tab0 : 'analyze');
+    setTab(tabBtns[tab0] || tab0 === 'super' ? tab0 : 'analyze');
     solveNow();
 
     this._cleanup = () => { sess.dispose(); client.terminate(); flow.running = false; for (const t of Object.values(alt)) t.destroy(); };

@@ -1,11 +1,11 @@
-// Airfoil Lab › Supersonic tab: shock-expansion theory on sharp sections (instant), or live 2-D Euler
+// Airfoil Lab › Analyze › Supersonic (?tab=super): shock-expansion theory on sharp sections (instant), or live 2-D Euler
 // CFD on any airfoil, including round-nose NACA sections with a detached bow shock.
 // Reuses the Shocks & Nozzles field renderer, its CFD solver and the shared gas-dynamics library.
 import { h, select, info, icon, cssVar, fmtSI } from '../../lib/ui.js';
 import { section, slider, segmented, toggle, field } from '../../lib/kit.js';
 import { Plot } from '../../lib/plot.js';
 import { FieldStage, body as drawBody, line, label, arrow } from '../compressible/field.js';
-import { metricsGrid, stageLayers, card } from '../compressible/common.js';
+import { stageLayers, card } from '../compressible/common.js';
 import { pointInPoly } from '../compressible/scenes.js';
 import { Euler2D } from '../../solvers/euler2d.js';
 import { AirfoilSession } from '../../solvers/mfoil/api.js';
@@ -27,7 +27,7 @@ export function supersonicTab({ getAnalyzeGeom, setHeader, keep = o => o }) {
   const secA = section('Airfoil');
   const shapeSel = select([
     { group: 'Sharp supersonic sections', items: SHAPES.map(s => ({ value: s.id, label: s.label })) },
-    { group: 'Other', items: [{ value: 'analyze', label: 'Same airfoil as the Analyze tab' }] },
+    { group: 'Other', items: [{ value: 'analyze', label: 'Same airfoil as Subsonic' }] },
   ], S.shape, v => { S.shape = v; syncVis(); update(); });
   const shapeNote = h('div', { class: 'hint' });
   const tS = slider({ label: 'Thickness t/c', min: 0.005, max: 0.2, step: 0.005, value: S.t, format: v => (v * 100).toFixed(1) + '%',
@@ -59,8 +59,17 @@ export function supersonicTab({ getAnalyzeGeom, setHeader, keep = o => o }) {
   controls.append(secA.el, secM.el, secF.el, secV.el);
 
   // ---------------- main ----------------
-  const main = h('div', { style: { display: 'none', flexDirection: 'column', gap: '12px' } });
-  const metrics = metricsGrid();
+  const main = h('div', { style: { display: 'none', flexDirection: 'column', gap: 'var(--s4)' } });
+  // the key numbers, as a readout strip floating at the foot of the stage (labels change with the method)
+  const metrics = {
+    el: h('div', { class: 'k-strip' }),
+    set(list) {
+      this.el.replaceChildren(...list.map(m => h('div', { class: 'k-ro no-bar' },
+        h('div', { class: 'k-ro-l' }, m.k, m.tip ? info(m.tip) : null),
+        h('div', { class: 'k-ro-v' + (String(m.v).length > 8 ? ' long' : ''), title: String(m.v) }, h('b', {}, m.v)),
+        h('div', { class: 'k-ro-d', title: m.s || '' }, m.s || ''))));
+    },
+  };
   const runBtn = h('button', { class: 'btn sm', type: 'button' });
   const resetBtn = h('button', { class: 'btn sm', type: 'button', title: 'Restart from uniform flow' }, icon('reset', 14), 'Restart');
   const gridSel = select([{ value: '260', label: 'Coarse grid' }, { value: '420', label: 'Medium grid' }, { value: '640', label: 'Fine grid' }, { value: '900', label: 'Very fine grid' }], String(S.grid), v => { S.grid = +v; startCFD(); }, { style: { width: 'auto' } });
@@ -69,10 +78,13 @@ export function supersonicTab({ getAnalyzeGeom, setHeader, keep = o => o }) {
   const paintRun = () => runBtn.replaceChildren(icon(S.running ? 'pause' : 'play', 14), S.running ? 'Pause' : 'Run');
   runBtn.addEventListener('click', () => { S.running = !S.running; paintRun(); });
   resetBtn.addEventListener('click', () => startCFD());
-  const cfdBar = h('div', { class: 'row', style: { flexWrap: 'wrap', gap: '8px', display: 'none' } }, runBtn, resetBtn, gridSel, h('div', { style: { minWidth: '150px' } }, overlayT.el), cfdStatus);
+  const cfdBar = h('div', { class: 'fd-cfdbar', style: { display: 'none' } }, h('div', { class: 'row', style: { flexWrap: 'wrap', gap: 'var(--s2)' } }, runBtn, resetBtn, gridSel), overlayT.el, cfdStatus);
+  secM.body.append(cfdBar);
 
-  const stageWrap = h('div');
-  const stage = new FieldStage(stageWrap, { height: 'max(420px, 54vh)' });
+  // the stage fills the view like Analyze's: inputs float over its left, the view panel at the right, numbers below
+  const stageWrap = h('div', { class: 'fd-stagewrap fd-super' });
+  const stage = new FieldStage(stageWrap, { height: '100%' });
+  const stripEl = h('div', { class: 'fd-strip' }, metrics.el);
   stageLayers(stage, { quantities: ['M', 'p', 'T', 'p0', 'schlieren'] });
 
   const resCard = card('CFD convergence', 'Mean change in density per unit time (log scale). The solution is steady when this stops falling.');
@@ -93,7 +105,8 @@ export function supersonicTab({ getAnalyzeGeom, setHeader, keep = o => o }) {
   const cdCard = card('Drag vs Mach  cd vs M∞', 'Total drag at the current α as Mach rises: wave drag falls roughly like 1/√(M²−1). Dashed = linear theory wave drag.');
   const cdPlot = new Plot(cdCard, { xlabel: 'M∞', ylabel: 'cd', xname: 'M', yname: 'cd', xfmt: v => v.toFixed(2), yfmt: v => v.toFixed(5) });
   const sweeps = h('div', { class: 'plots' }, clCard, cdCard);
-  main.append(cfdBar, metrics.el, stageWrap, resCard, plots, sweepNote, sweeps);
+  stageWrap.append(stripEl);
+  main.append(stageWrap, resCard, plots, sweepNote, sweeps);
 
   // ---------------- side ----------------
   const side = h('div');
@@ -350,7 +363,7 @@ export function supersonicTab({ getAnalyzeGeom, setHeader, keep = o => o }) {
   function syncVis() {
     const s = S.shape, show = (el, on) => { el.style.display = on ? '' : 'none'; };
     show(tS.el, s !== 'plate' && s !== 'analyze'); show(xmS.el, s === 'diamond'); show(flatS.el, s === 'hexagon');
-    shapeNote.textContent = s === 'analyze' ? 'Uses the airfoil chosen in the Analyze tab. Round-nose sections (all NACA airfoils) need Live CFD: their bow shock stands off the nose.' : SHAPES.find(q => q.id === s).note;
+    shapeNote.textContent = s === 'analyze' ? 'Uses the airfoil chosen under Subsonic. Round-nose sections (all NACA airfoils) need Live CFD: their bow shock stands off the nose.' : SHAPES.find(q => q.id === s).note;
     const cfd = S.model === 'cfd';
     show(cfdBar, cfd); show(resCard, cfd);
     modelHint.textContent = cfd ? 'Solves the 2-D Euler equations on the GPU. Works for any shape and Mach number, takes a few seconds to settle, no friction.'
@@ -362,7 +375,7 @@ export function supersonicTab({ getAnalyzeGeom, setHeader, keep = o => o }) {
 
   paintRun(); syncVis();
   return {
-    controls, main, side,
+    controls, main, side, stageWrap, stage,
     show() { S.visible = true; main.style.display = 'flex'; geom = null; update(); stage.dirty = true; },
     hide() { S.visible = false; main.style.display = 'none'; clearTimeout(cfdTimer); },
     destroy() { alive = false; stage.destroy(); solver && solver.dispose(); },

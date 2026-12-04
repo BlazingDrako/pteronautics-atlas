@@ -63,12 +63,29 @@
 .fd-flow .stage { flex: 1; min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
 /* overlays the flow view draws: keep them clear of the dock, the layers and the strip */
 .fd.dock-float .fd-flow .stage-tools { left: calc(var(--dock-w) + 2 * var(--s3)); top: var(--s3); }
-.fd.dock-float.dock-hidden .fd-flow .stage-tools { left: calc(140px + 2 * var(--s3)); }
+.fd.dock-float.dock-hidden .fd-flow .stage-tools { left: calc(var(--dock-vis-w, 150px) + 2 * var(--s3)); }
 .fd-flow .stage .legend { left: auto; right: var(--s3); bottom: calc(var(--strip-h, 84px) + 2 * var(--s3)); background: var(--glass); border-color: var(--line); border-radius: var(--r-sm); font-size: var(--fs-label); }
 .fd.dock-stack .fd-flow .stage .legend { bottom: var(--s3); }
 .fd-flow .stage .readout { background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border-color: var(--line-strong); border-radius: var(--r-sm); font-size: var(--fs-label); }
 .fd-flow .stage .hint-overlay { top: auto; bottom: calc(var(--strip-h, 84px) + 2 * var(--s3)); font-size: var(--fs-label); }
 .fd-flow .stage.pitching, .fd-flow .stage.pitching canvas { cursor: grabbing !important; }
+
+/* the speed range switch at the top of the dock (Analyze: Subsonic / Supersonic) */
+.fd-regime { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); }
+.fd-regime .k-seg { flex: 1; }
+
+/* the supersonic stage: the shared field renderer fills the stage */
+.fd-super > .stage { position: absolute; inset: 0; height: auto !important; border: 0; border-radius: 0; box-shadow: none; }
+.fd.dock-stack .fd-super > .stage { position: relative; inset: auto; height: min(70vh, 520px) !important; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.fd-super .stage .layers { top: var(--s3); right: var(--s3); width: 220px; padding: var(--s2) var(--s3); background: var(--glass); border-color: var(--line); border-radius: var(--r-lg); }
+.fd-super .stage .layers.collapsed { width: auto; }
+.fd-super .stage .legend { left: auto; right: var(--s3); bottom: calc(var(--strip-h, 84px) + 2 * var(--s3)); background: var(--glass); border-color: var(--line); border-radius: var(--r-sm); font-size: var(--fs-label); }
+.fd.dock-stack .fd-super .stage .legend { bottom: var(--s3); }
+.fd-super .k-strip { grid-template-columns: repeat(auto-fit, minmax(8.5em, 1fr)); }
+.fd-super .k-ro-v.long b { font-size: var(--fs-control); }
+.fd-super .k-ro { padding-left: var(--s2); padding-right: var(--s2); }
+.fd-super .k-ro::after { left: var(--s2); right: var(--s2); }
+.fd-cfdbar { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s3); }
 
 /* layers: a glass panel at the top right */
 .fd-layers { position: absolute; right: var(--s3); top: var(--s3); width: 220px; z-index: 4; }
