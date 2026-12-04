@@ -10,15 +10,16 @@ export const SEL = {
   mainTabs: '.tabs[role=tablist]',            // the first one in a tool is its main tab bar
   subTabs: '.tabs',                          // any other .tabs bar is a set of sub-tabs
   controls: '.af-controls',                  // the controls column, where segmented modes are crawled
-  seg: '.seg',
-  field: '.field', fieldLabel: '.field-label',
-  toggle: 'label.toggle', toggleLabel: '.tl',
-  readout: '.metric .k, .fs-stat .k, .fs-stat .l',
+  // older ui.js markup, then the kit's (js/lib/kit.js)
+  seg: '.seg, .k-seg',
+  field: '.field, .k-field', fieldLabel: '.field-label, .k-label',
+  toggle: 'label.toggle, label.k-switch-row', toggleLabel: '.tl, .k-label',
+  readout: '.metric .k, .fs-stat .k, .fs-stat .l, .k-ro-l',
   concept: '.concept > summary',
   info: '.info',
   tip: '.tip',
   export: '.xp-btn',
-  section: '.section', sectionTitle: '.section-head h3',
+  section: '.section, .k-panel', sectionTitle: '.section-head h3, .k-panel-title',
 };
 
 // Hard kinds must never disappear. Soft kinds (headings, number of drawn views) are reported but do not fail.
@@ -38,7 +39,7 @@ const noNum = s => s.replace(/[−-]?\d+(?:[.,]\d+)?/g, '#');
 function textOf(node) {
   if (!node) return '';
   const c = node.cloneNode(true);
-  for (const x of c.querySelectorAll('.info, .swatch, svg, .kbd, .soon')) x.remove();
+  for (const x of c.querySelectorAll('.info, .swatch, .k-swatch, svg, .kbd, .k-kbd, .soon')) x.remove();
   // join text nodes with spaces, so "Title" + "Subtitle" in separate elements don't run together
   const parts = [], w = c.ownerDocument.createTreeWalker(c, 4);
   while (w.nextNode()) parts.push(w.currentNode.nodeValue);
@@ -143,7 +144,7 @@ async function crawlModes(root, doc, items, log) {
     const seg = [...ctl.querySelectorAll(SEL.seg)][si];
     if (!seg) break;
     const btns = [...seg.querySelectorAll('button')];
-    const orig = btns.find(b => b.classList.contains('on') || b.getAttribute('aria-selected') === 'true');
+    const orig = btns.find(b => b.classList.contains('on') || b.getAttribute('aria-selected') === 'true' || b.getAttribute('aria-pressed') === 'true');
     for (const b of btns) {
       if (b === orig || !b.isConnected) continue;
       b.click(); await settle(doc);

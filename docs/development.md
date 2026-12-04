@@ -8,7 +8,9 @@ Run it with `python3 serve.py` (the server sends `Cache-Control: no-store`, so e
 ## Code layout
 
 ```
-index.html, css/styles.css     app shell and design tokens (light/dark)
+index.html, css/styles.css     app shell and layout
+css/tokens.css                 design tokens: every colour (light, dark, physics ramps), type size, radius, space
+css/kit.css, js/lib/kit.js     the control kit (see "Control kit" below); tests/kit.html shows it in both themes
 js/app.js                      navigation + module registry (add new modules here)
 js/lib/                        shared: ui controls, plotting, linear algebra, splines,
                                state.js (save/share), export.js (PNG/CSV/report), search.js (⌘K)
@@ -85,6 +87,28 @@ Each module is `{ id, title, mount(root), unmount() }` and shares the UI kit, pl
   deep-merged into that tab's remembered settings (same names and units as its settings object) instead of replacing
   them. `go` can return a string to explain why nothing can be sent yet.
 - **Search** (`js/lib/search.js`): the index is built at start-up from the module objects and the Formula Library.
+
+## Control kit and tokens
+
+Atlas is moving to one design language shared with Pteronautics Hangar (the "flight deck" redesign). Its pieces:
+
+- **`css/tokens.css`** holds every value: surfaces (`--bg`, `--stage`, `--surface`, `--sunk`, `--glass`, `--line`),
+  text, state colours (`--accent`, `--hl` for the one thing that matters, `--good`, `--warn`, `--bad`), physics colours
+  and ramps (`--p-*` pressure, `--t-*` temperature, `--v-*` speed), six type sizes (`--fs-display` 52, `--fs-title` 28,
+  `--fs-readout` 22, `--fs-body` 16, `--fs-control` 14, `--fs-label` 13), three radii (`--r-sm`, `--r-lg`, `--r-pill`)
+  and a spacing scale (`--s1`…`--s7`). The older names (`--bg-elev`, `--border`, …) are aliases, so existing code keeps
+  working, and the secret skins are mapped onto the new names. `data-theme` works on any element, not only `<html>`.
+- **`js/lib/kit.js`** is the one of each control: `slider`, `number`, `toggle`, `segmented`, `tile`, `readout`,
+  `strip`, `status`, `panel`, plus `shortcut` and the physics `ramps`. `slider` and `toggle` take the same options as
+  their `ui.js` versions, so moving a tool over is a change of import.
+- **Rules the kit enforces:** every action has a visible control, and a keyboard key is only ever a shortcut for a
+  visible tile, printed on it (`tile({ key })`, `toggle(…, { key })`). A value beside a slider is a control too: drag
+  it sideways to scrub (Shift for fine steps) or click it to type. Readouts show where they sit in a sane range with a
+  bar, turn coral outside their limits, and show the change since the last value for two seconds.
+- **`tests/kit.html`** shows every component in dark and light side by side.
+- **`python3 tests/style_lint.py`** is a ratchet on raw values: hex colours and pixel font sizes in `css/` and `js/`,
+  and pixel radii in CSS, are counted per file against `tests/style-baseline.json`. No file may gain any and new files
+  must have none; when a change removes some, run it with `--update` to lower the baseline.
 
 ## Adding a module
 

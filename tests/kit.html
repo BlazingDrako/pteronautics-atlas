@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control kit — Pteronautics Atlas</title>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/styles.css">
+<link rel="stylesheet" href="../css/kit.css">
+<style>
+  html, body { height: auto; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: var(--fs-body)/1.5 var(--font); }
+  .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .col { padding: var(--s6) var(--s5); background: var(--bg); color: var(--text); min-width: 0; }
+  .col > h2 { font-size: var(--fs-title); letter-spacing: -.02em; margin: 0 0 var(--s5); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); margin-bottom: var(--s4); }
+  .stage { position: relative; height: 200px; border-radius: var(--r-lg); background: radial-gradient(120% 90% at 60% 40%, var(--accent-soft), var(--stage) 70%); border: 1px solid var(--line); margin-bottom: var(--s4); overflow: hidden; }
+  .stage .k-panel { position: absolute; left: 12px; top: 12px; width: 220px; }
+  .stage .tiles { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .row { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-bottom: var(--s4); }
+  .ramp { height: 14px; border-radius: 7px; margin: 4px 0 2px; }
+  .rl { display: flex; justify-content: space-between; font: var(--fs-label)/1 var(--mono); color: var(--text-3); margin-bottom: var(--s3); }
+  .type > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sw { display: grid; grid-template-columns: repeat(auto-fit, minmax(7em, 1fr)); gap: 6px; margin-bottom: var(--s4); }
+  .sw div { border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; font-size: var(--fs-label); }
+  .sw i { display: block; height: 30px; }
+  .sw span { display: block; padding: 4px 8px; color: var(--text-2); }
+  @media (max-width: 900px) { .cols, .grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="cols">
+  <section class="col" data-theme="dark"><h2>Dark</h2></section>
+  <section class="col" data-theme="light"><h2>Light</h2></section>
+</div>
+<script type="module">
+  import * as kit from '../js/lib/kit.js';
+  import { h } from '../js/lib/ui.js';
+  const swatches = ['bg', 'stage', 'surface', 'sunk', 'text', 'text-2', 'text-3', 'accent', 'hl', 'good', 'warn', 'bad', 'upper', 'lower', 'lam', 'turb'];
+  for (const col of document.querySelectorAll('.col')) {
+    const theme = col.dataset.theme;
+    // a stage with floating glass controls, as a tool will look
+    const ro = [kit.readout({ label: 'Lift coefficient', digits: 3, range: [-0.5, 2], limits: { max: 1.6 } }),
+      kit.readout({ label: 'Lift per metre', unit: 'kN', digits: 2, range: [0, 5] }),
+      kit.readout({ label: 'Lowest pressure', digits: 2, range: [0, -8] })];
+    const st = kit.status('Converged', 'good');
+    const update = a => { const cl = 0.11 * (a + 2.2); ro[0].set(cl); ro[1].set(0.5 * 1.225 * 50 ** 2 * cl / 1000); ro[2].set(-0.4 - 0.32 * Math.abs(a)); st.set(cl > 1.6 ? 'Near stall' : 'Converged', cl > 1.6 ? 'warn' : 'good'); };
+    const dock = kit.panel('Conditions', { glass: true });
+    dock.body.append(kit.slider({ label: 'Angle of attack α', unit: '°', value: 4, min: -10, max: 20, step: 0.1, digits: 1, onInput: update }).el, st.el);
+    const tiles = h('div', { class: 'tiles' },
+      kit.tile({ label: 'Streamlines', pressed: true, key: theme === 'dark' ? 's' : null }).el,
+      kit.tile({ label: 'Pressure', pressed: false }).el);
+    col.append(h('div', { class: 'stage' }, dock.el, tiles));
+    col.append(kit.strip(ro, kit.tile({ label: 'All numbers', key: theme === 'dark' ? 'd' : null })), h('div', { style: { height: '16px' } }));
+    update(4);
+
+    const a = kit.panel('Engine'), b = kit.panel('Display', { collapsible: true });
+    a.body.append(
+      kit.slider({ label: 'Chamber pressure Pc', unit: 'bar', value: 97, min: 10, max: 300, step: 1, digits: 0, info: 'Higher Pc shrinks the engine for the same thrust.' }).el,
+      kit.slider({ label: 'Reynolds number', value: 3e6, min: 1e4, max: 1e8, log: true, digits: 2 }).el,
+      kit.number({ label: 'Mixture ratio O/F', value: 2.36, min: 1, max: 8, step: 0.01, digits: 2 }).el);
+    b.body.append(
+      kit.segmented([{ value: 'si', label: 'SI' }, { value: 'imp', label: 'Imperial' }, { value: 'both', label: 'Both' }], 'si', null, { label: 'Units' }).el,
+      kit.toggle('Boundary layer', true, null, { swatch: 'var(--lam)' }).el,
+      kit.toggle('Free transition', false, null, { tip: 'Let the e^N method find transition.' }).el,
+      kit.toggle('Frozen composition', false, null).el);
+    col.append(h('div', { class: 'grid' }, a.el, b.el));
+    const s = (t, x) => kit.status(t, x).el;
+    col.append(h('div', { class: 'row' }, s('Converged', 'good'), s('Near a limit', 'warn'), s('Did not converge', 'bad'), s('Solving…', 'busy'), s('Idle', 'idle')));
+
+    // tokens
+    col.append(h('div', { class: 'sw' }, ...swatches.map(n => h('div', {}, h('i', { style: { background: `var(--${n})` } }), h('span', {}, n)))));
+    const ramp = (names, lo, mid, hi) => [h('div', { class: 'ramp', style: { background: `linear-gradient(90deg, ${names.map(n => `var(--${n})`).join(', ')})` } }), h('div', { class: 'rl' }, h('span', {}, lo), h('span', {}, mid), h('span', {}, hi))];
+    col.append(...ramp(['p-neg', 'p-mid', 'p-pos'], 'suction', 'pressure', 'compression'), ...ramp(['t-0', 't-1', 't-2', 't-3'], 'cold', 'temperature', 'hot'), ...ramp(['v-0', 'v-1', 'v-2'], 'slow', 'speed, Mach', 'fast'));
+    col.append(h('div', { class: 'type' },
+      h('div', { style: { fontSize: 'var(--fs-display)', fontWeight: 600, letterSpacing: '-.02em', lineHeight: 1.1 } }, 'Airfoil Lab'),
+      h('div', { style: { fontSize: 'var(--fs-title)', fontWeight: 600, letterSpacing: '-.02em' } }, 'Boundary layer'),
+      h('div', { style: { font: '500 var(--fs-readout) var(--mono)' } }, '0.812'),
+      h('div', { style: { fontSize: 'var(--fs-body)' } }, 'Lift grows with angle until the flow separates.'),
+      h('div', { style: { fontSize: 'var(--fs-control)', color: 'var(--text-2)' } }, 'Angle of attack'),
+      h('div', { style: { fontSize: 'var(--fs-label)', color: 'var(--text-3)' } }, 'Reynolds 3.0 M · sea level')));
+  }
+</script>
+</body>
+</html>

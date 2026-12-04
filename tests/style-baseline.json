@@ -1,0 +1,264 @@
+{
+ "css/styles.css": {
+  "hex": 92,
+  "font-px": 174,
+  "radius": 80
+ },
+ "js/app.js": {
+  "hex": 3
+ },
+ "js/lib/eggs.js": {
+  "hex": 1
+ },
+ "js/lib/export.js": {
+  "hex": 8,
+  "font-px": 5
+ },
+ "js/lib/plot.js": {
+  "font-px": 6
+ },
+ "js/modules/airfoil/blTab.js": {
+  "font-px": 3
+ },
+ "js/modules/airfoil/flowView.js": {
+  "hex": 9,
+  "font-px": 3
+ },
+ "js/modules/airfoil/index.js": {
+  "hex": 9,
+  "font-px": 2
+ },
+ "js/modules/airfoil/panelsTab.js": {
+  "font-px": 1
+ },
+ "js/modules/airfoil/supersonicTab.js": {
+  "hex": 1
+ },
+ "js/modules/airfoil/thinTab.js": {
+  "font-px": 1
+ },
+ "js/modules/airfoil/vehicleTab.js": {
+  "hex": 9
+ },
+ "js/modules/cfd/fieldCommon.js": {
+  "font-px": 1
+ },
+ "js/modules/cfd/index.js": {
+  "hex": 13,
+  "font-px": 1
+ },
+ "js/modules/cfd/measureUI.js": {
+  "hex": 6,
+  "font-px": 1
+ },
+ "js/modules/cfd/potentialTab.js": {
+  "hex": 1
+ },
+ "js/modules/cfd/viscousTab.js": {
+  "font-px": 2
+ },
+ "js/modules/compressible/calcTab.js": {
+  "font-px": 1
+ },
+ "js/modules/compressible/field.js": {
+  "hex": 9
+ },
+ "js/modules/compressible/linearTab.js": {
+  "font-px": 1
+ },
+ "js/modules/compressible/nozzleTab.js": {
+  "hex": 4
+ },
+ "js/modules/compressible/scenes.js": {
+  "hex": 15
+ },
+ "js/modules/compressible/supersonicDraw.js": {
+  "hex": 3
+ },
+ "js/modules/compressible/tbmTab.js": {
+  "font-px": 11
+ },
+ "js/modules/compressible/tubeTab.js": {
+  "font-px": 2
+ },
+ "js/modules/cycles/pistonTab.js": {
+  "font-px": 3
+ },
+ "js/modules/flight/airspeedTab.js": {
+  "font-px": 6
+ },
+ "js/modules/flight/atmosphereTab.js": {
+  "hex": 13,
+  "font-px": 7
+ },
+ "js/modules/flight/envelopeTab.js": {
+  "hex": 7,
+  "font-px": 3
+ },
+ "js/modules/flight/modesTab.js": {
+  "font-px": 9
+ },
+ "js/modules/flight/perfShared.js": {
+  "font-px": 3
+ },
+ "js/modules/flight/performanceTab.js": {
+  "font-px": 10
+ },
+ "js/modules/flight/stabilityTab.js": {
+  "font-px": 6
+ },
+ "js/modules/flight/turbulenceTab.js": {
+  "font-px": 1
+ },
+ "js/modules/flight/turnTab.js": {
+  "font-px": 5
+ },
+ "js/modules/gnc/autopilotTab.js": {
+  "hex": 18,
+  "font-px": 13
+ },
+ "js/modules/gnc/collabTab.js": {
+  "font-px": 1
+ },
+ "js/modules/gnc/fbwTab.js": {
+  "font-px": 5
+ },
+ "js/modules/gnc/insTab.js": {
+  "font-px": 4
+ },
+ "js/modules/gnc/loopsTab.js": {
+  "font-px": 8
+ },
+ "js/modules/gnc/navTab.js": {
+  "hex": 13,
+  "font-px": 22
+ },
+ "js/modules/gnc/plots.js": {
+  "font-px": 1
+ },
+ "js/modules/launch/ascentTab.js": {
+  "font-px": 3
+ },
+ "js/modules/launch/common.js": {
+  "font-px": 3
+ },
+ "js/modules/launch/descentTab.js": {
+  "font-px": 2
+ },
+ "js/modules/launch/entryTab.js": {
+  "font-px": 1
+ },
+ "js/modules/launch/shieldTab.js": {
+  "font-px": 4
+ },
+ "js/modules/materials/crackTab.js": {
+  "font-px": 2
+ },
+ "js/modules/materials/laminateTab.js": {
+  "font-px": 5
+ },
+ "js/modules/orbits/budgetTab.js": {
+  "hex": 1,
+  "font-px": 5
+ },
+ "js/modules/orbits/elementsTab.js": {
+  "font-px": 1
+ },
+ "js/modules/orbits/groundTab.js": {
+  "hex": 12,
+  "font-px": 3
+ },
+ "js/modules/orbits/transfersTab.js": {
+  "font-px": 4
+ },
+ "js/modules/orbits/view3d.js": {
+  "font-px": 10
+ },
+ "js/modules/propulsion/bladeTab.js": {
+  "font-px": 5
+ },
+ "js/modules/propulsion/cycleTab.js": {
+  "font-px": 1
+ },
+ "js/modules/propulsion/engineView.js": {
+  "hex": 2,
+  "font-px": 1
+ },
+ "js/modules/propulsion/inletTab.js": {
+  "font-px": 2
+ },
+ "js/modules/propulsion/turboTab.js": {
+  "font-px": 15
+ },
+ "js/modules/rocket/altNozzles.js": {
+  "hex": 4,
+  "font-px": 5
+ },
+ "js/modules/rocket/engineView.js": {
+  "hex": 8,
+  "font-px": 9
+ },
+ "js/modules/rocket/feedTab.js": {
+  "font-px": 6
+ },
+ "js/modules/rocket/solidTab.js": {
+  "font-px": 2
+ },
+ "js/modules/rotors/bemtTab.js": {
+  "font-px": 1
+ },
+ "js/modules/rotors/momentumTab.js": {
+  "font-px": 1
+ },
+ "js/modules/spacecraft/common.js": {
+  "font-px": 2
+ },
+ "js/modules/spacecraft/dynamicsTab.js": {
+  "font-px": 1
+ },
+ "js/modules/spacecraft/slewTab.js": {
+  "font-px": 1
+ },
+ "js/modules/spacecraft/thermalTab.js": {
+  "font-px": 2
+ },
+ "js/modules/structures/editor.js": {
+  "font-px": 6
+ },
+ "js/modules/structures/feaTab.js": {
+  "font-px": 2
+ },
+ "js/modules/structures/sectionTab.js": {
+  "font-px": 3
+ },
+ "js/modules/structures/stressTab.js": {
+  "font-px": 4
+ },
+ "js/modules/structures/structureTab.js": {
+  "font-px": 1
+ },
+ "js/modules/structures/vibrationTab.js": {
+  "hex": 3,
+  "font-px": 7
+ },
+ "js/modules/structures/view3d.js": {
+  "hex": 3,
+  "font-px": 12
+ },
+ "js/modules/wings/lltTab.js": {
+  "font-px": 1
+ },
+ "js/modules/wings/planformTab.js": {
+  "font-px": 2
+ },
+ "js/modules/wings/view3d.js": {
+  "hex": 1,
+  "font-px": 3
+ },
+ "js/modules/wings/wakeTab.js": {
+  "font-px": 2
+ },
+ "js/solvers/orbits.js": {
+  "hex": 6
+ }
+}
