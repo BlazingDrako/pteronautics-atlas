@@ -97,3 +97,38 @@ Each module is `{ id, title, mount(root), unmount() }` and shares the UI kit, pl
 ## Tests
 
 Open http://localhost:8765/tests/ (see [validation.md](validation.md) for what is checked and how to run a subset).
+
+### Capability inventory (nothing may be removed)
+
+Atlas is being redesigned (the "flight deck" layout), and the rule is that the redesign only moves things: no input,
+option, view, readout, explanation or export may disappear. The inventory checks this.
+
+Open http://localhost:8765/tests/inventory.html and press **Run inventory** (or add `?run` to the address). It opens
+every tool from its default settings, clicks through every tab, sub-tab and mode of every segmented control in the
+controls column, and lists what the user can reach:
+
+| Kind | What it is | Fails if removed |
+|---|---|---|
+| `tab`, `subtab` | tab bars and their entries | yes |
+| `control` | every input, select, toggle and button, by its visible label | yes |
+| `option` | every choice in a select or segmented control, as `Group › Option` | yes |
+| `readout` | every number tile's label (live values inside a label become `#`) | yes |
+| `concept` | every concept card | yes |
+| `tip` | every ⓘ tip, by its first 90 characters | yes |
+| `export` | plot and view export buttons, counted | yes |
+| `heading`, `view` | headings and the number of drawn canvases and SVGs | no, reported only |
+
+A few results only appear once a live simulation reaches a state (the Sandbox's Strouhal number appears once
+vortices shed), so a run may or may not catch them. They are listed in `TRANSIENT` in `tests/inventory.js` and
+reported without failing.
+
+The run is compared with `tests/inventory/baseline.json`. Anything the baseline has that the build lacks is listed
+in red. New items are listed too, but never fail. Your own saved settings are put back when the run ends.
+
+Items are named by what the user sees, not by CSS class, so restyling keeps them. The few selectors used to find
+things (tab bars, field labels, number tiles…) are all in `SEL` at the top of `tests/inventory.js`; when the new
+component kit changes the markup, update `SEL` so the same items are still found. Renaming a label on purpose shows
+up as one missing and one new item: check it's the same capability, then download a new baseline.
+
+Limits: it does not open dialogs, menus or drawers that only appear after a click on a non-segmented control,
+and it does not test that a control still *works*, only that it is still there.

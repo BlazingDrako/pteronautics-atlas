@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capability inventory — Pteronautics Atlas</title>
+<style>
+  body { font: 14px/1.45 system-ui, sans-serif; margin: 24px; background: #0f1115; color: #e6e8ec; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  p { color: #9aa3b2; max-width: 80ch; margin: 0 0 14px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0 16px; }
+  button, select { font: inherit; color: inherit; background: #171a21; border: 1px solid #343b47; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  #status { color: #9aa3b2; font: 12px ui-monospace, monospace; }
+  .r { padding: 8px 10px; border-radius: 6px; margin: 6px 0; background: #171a21; border-left: 4px solid #555; }
+  .ok { border-color: #3fb950; } .bad { border-color: #f85149; } .warn { border-color: #e3a008; }
+  .d { color: #9aa3b2; font: 12px ui-monospace, monospace; white-space: pre-wrap; margin-top: 4px; }
+  iframe { width: 1440px; height: 900px; border: 0; position: absolute; left: -10000px; top: 0; }
+</style>
+</head>
+<body>
+<h1>Pteronautics Atlas — capability inventory</h1>
+<p>Opens every tool, tab, sub-tab and control mode and lists every input, option, toggle, button, readout, concept card,
+info tip and export the user can reach. Compared against <code>tests/inventory/baseline.json</code>: anything the
+baseline has that this build lacks is a removed capability. Your saved settings are restored when it finishes.</p>
+<div class="bar">
+  <button id="run">Run inventory</button>
+  <select id="only"><option value="">All tools</option></select>
+  <button id="save" disabled>Save as baseline</button>
+  <button id="dl" disabled>Download as baseline.json</button>
+  <button id="copy" disabled>Copy JSON</button>
+  <span id="status"></span>
+</div>
+<div id="out"></div>
+<iframe id="app" src="../index.html" title="Atlas"></iframe>
+<script type="module">
+  import { inventory, compare } from './inventory.js';
+  const $ = s => document.querySelector(s);
+  const frame = $('#app'), out = $('#out'), status = $('#status');
+  let result = null;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  frame.addEventListener('load', () => {
+    for (const a of frame.contentDocument.querySelectorAll('#nav .nav-item[data-id]:not(.planned)'))
+      $('#only').append(new Option(a.textContent.trim(), a.dataset.id));
+  }, { once: true });
+
+  async function loadBaseline() {
+    try { const r = await fetch('inventory/baseline.json', { cache: 'no-store' }); return r.ok ? r.json() : null; } catch { return null; }
+  }
+
+  function report(base, cur) {
+    const count = Object.values(cur.tools).reduce((n, t) => n + Object.values(t.tabs).reduce((m, tab) => m + Object.keys(tab.items).length, 0), 0);
+    const tabs = Object.values(cur.tools).reduce((n, t) => n + Object.keys(t.tabs).length, 0);
+    let html = `<div class="r">${Object.keys(cur.tools).length} tools, ${tabs} tabs, ${count} items listed.</div>`;
+    if (!base) { out.innerHTML = html + `<div class="r warn">No baseline yet. Download this run and save it as tests/inventory/baseline.json.</div>`; return; }
+    const { missing, soft, added } = compare(base, cur);
+    html += missing.length
+      ? `<div class="r bad"><b>${missing.length} capabilities missing</b><div class="d">${missing.map(m => esc(`${m.where}  —  ${m.item}${m.had > 1 ? `  (${m.has} of ${m.had})` : ''}`)).join('\n')}</div></div>`
+      : `<div class="r ok"><b>Nothing missing.</b> Every capability in the baseline is still reachable.</div>`;
+    if (soft.length) html += `<div class="r warn"><b>${soft.length} soft changes</b> (headings, drawn views, live-simulation results)<div class="d">${soft.map(m => esc(`${m.where}  —  ${m.item}  (${m.has} of ${m.had})`)).join('\n')}</div></div>`;
+    if (added.length) html += `<div class="r"><b>${added.length} new items</b><div class="d">${added.map(m => esc(`${m.where}  —  ${m.item}`)).join('\n')}</div></div>`;
+    out.innerHTML = html;
+    window.__inventoryReport = { missing, soft, added };
+  }
+
+  $('#run').addEventListener('click', async () => {
+    $('#run').disabled = true; out.innerHTML = ''; const t0 = performance.now();
+    const only = $('#only').value ? [$('#only').value] : null;
+    try {
+      result = await inventory(frame, { only, log: s => { status.textContent = s; } });
+      if (only) result.partial = true;
+      status.textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(0)} s`;
+      report(await loadBaseline(), result);
+      $('#dl').disabled = $('#copy').disabled = $('#save').disabled = !!only;
+      $('#dl').disabled = $('#copy').disabled = false;
+      window.__inventory = result;
+    } catch (e) { out.innerHTML = `<div class="r bad">Inventory failed: ${esc(e.message)}</div>`; console.error(e); }
+    $('#run').disabled = false;
+  });
+  $('#dl').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(result, null, 1)], { type: 'application/json' }));
+    a.download = 'baseline.json'; a.click();
+  });
+  $('#save').addEventListener('click', async () => {
+    if (!confirm('Replace the baseline with this run? Anything missing from it will no longer be checked.')) return;
+    const r = await fetch('inventory/baseline.json', { method: 'POST', body: JSON.stringify(result, null, 1) }).catch(() => null);
+    status.textContent = r && r.ok ? 'Saved tests/inventory/baseline.json' : 'Could not save (needs python3 serve.py); download it instead';
+    if (r && r.ok) report(result, result);
+  });
+  $('#copy').addEventListener('click', () => navigator.clipboard.writeText(JSON.stringify(result, null, 1)));
+  if (new URLSearchParams(location.search).has('run')) frame.addEventListener('load', () => setTimeout(() => $('#run').click(), 500), { once: true });
+</script>
+</body>
+</html>

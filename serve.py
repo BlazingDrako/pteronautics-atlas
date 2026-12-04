@@ -7,6 +7,7 @@ If Pteronautics Atlas is already running on the port, this just opens it in the 
 If the port is taken by something else, the next free port is used.
 """
 import http.server
+import json
 import os
 import socketserver
 import sys
@@ -30,6 +31,24 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def log_message(self, fmt, *args):
         pass
+
+    def do_POST(self):
+        # The capability inventory (tests/inventory.html) saves its baseline here. Nothing else can be written.
+        if self.path != "/tests/inventory/baseline.json":
+            self.send_error(404)
+            return
+        try:
+            body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            json.loads(body)
+        except Exception:
+            self.send_error(400, "not JSON")
+            return
+        out = os.path.join(ROOT, "tests", "inventory", "baseline.json")
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, "wb") as f:
+            f.write(body)
+        self.send_response(204)
+        self.end_headers()
 
 
 Handler.extensions_map.update({".js": "text/javascript", ".mjs": "text/javascript"})
