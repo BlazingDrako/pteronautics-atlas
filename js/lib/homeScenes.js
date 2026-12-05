@@ -296,7 +296,7 @@ function prop(g, W, H, t, C, S) {
     for (let k = 40; k >= 0; k--) { const f = lerp(f0, f1, k / 40); g.lineTo(X(f), cy - sgn * R * inner(f)); }
     g.closePath(); g.fill(); g.stroke();
   };
-  const metal = rgb(mix(C.stage, toRGB(C.accent), 0.16));
+  const metal = C.bg;   // dark fill and accent outline, like the wing section
   g.fillStyle = metal; g.strokeStyle = C.accent; g.lineWidth = 1.5; g.lineJoin = 'round';
   for (const sgn of [1, -1]) {
     band(0, 0.62, nacIn, nacOut, sgn);
