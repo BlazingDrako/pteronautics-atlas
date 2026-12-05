@@ -6,7 +6,10 @@
 // The sky follows the theme and the secret skins (its colours come from the tokens when a skin is on).
 // Everything stops when Home is left; with reduced motion the scene is redrawn only when the page scrolls.
 //
-//   const stop = runFlight(homeEl, canvas, () => u);
+//   const stop = runFlight(homeEl, canvas, () => u, u => …);
+//
+// The scroll position is eased (a mouse wheel moves it in steps), and the eased value is handed to onFrame each
+// frame, so the page's words and telemetry move in step with the picture.
 import { cssVar } from './ui.js';
 
 // the scene for each stop of the flight, in scroll order (the takeoff is part of the ground, drawn with the sky)
@@ -21,7 +24,7 @@ function toRGB(c) {
   const m = v.match(/[\d.]+/g); return m ? m.slice(0, 3).map(Number) : [0, 0, 0];
 }
 
-export function runFlight(root, cv, getU) {
+export function runFlight(root, cv, getU, onFrame) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const g = cv.getContext('2d'), layer = document.createElement('canvas'), lg = layer.getContext('2d');
   const S = STOPS.map(() => ({})), sky = {};
@@ -43,20 +46,26 @@ export function runFlight(root, cv, getU) {
     return C;
   };
   let C = colors();
+  let su = getU(), lastT = null;
   function paint(t) {
+    const target = getU();
+    if (still || lastT == null) su = target;
+    else { const dt = Math.min(0.1, Math.max(0, t - lastT)); su += (target - su) * (1 - Math.exp(-dt * 6)); if (Math.abs(target - su) < 1e-4) su = target; }
+    lastT = t;
+    if (onFrame) onFrame(su);
     if (!W || !H) return;
-    const u = getU();
+    const u = su;
     g.clearRect(0, 0, W, H);
     atmosphere(g, W, H, t, u, C, sky);
     takeoff(g, W, H, t, C, sky, u);
-    // one stop at a time: each holds while its words are up (|u − k| < 0.28) and is gone by halfway to the next, so
+    // one stop at a time: each holds while its words are up (|u − k| < 0.2) and is gone by halfway to the next, so
     // between stops there is only the sky changing; the next scene arrives before its words do
     STOPS.forEach((draw, k) => {
-      const d = u - k, w = smooth((0.5 - Math.abs(d)) / 0.22);
+      const d = u - k, w = smooth((0.5 - Math.abs(d)) / 0.3);
       if (!draw || w <= 0.003) return;
-      const slide = Math.sign(d) * Math.max(0, Math.abs(d) - 0.28);
+      const slide = Math.sign(d) * Math.max(0, Math.abs(d) - 0.2);
       lg.clearRect(0, 0, W, H);
-      lg.save(); lg.translate(0, -slide * H * 1.2); draw(lg, W, H, t, C, S[k], u); lg.restore();
+      lg.save(); lg.translate(0, -slide * H * 0.8); draw(lg, W, H, t, C, S[k], u); lg.restore();
       g.globalAlpha = w; g.drawImage(layer, 0, 0, W, H); g.globalAlpha = 1;
     });
     // a dark wash down the left side keeps the big type readable over the scenes
@@ -88,8 +97,9 @@ const mix = (p, q, k) => p.map((v, i) => Math.round(v + (q[i] - v) * k));
 const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 // where the horizon sits: low on the screen at the runway, then gone below the bottom edge as the jet climbs
-// (it dips as the nose comes up at rotation, then stays in view while the runway shrinks away below)
-const horizonY = (H, u) => H * (0.8 + 0.05 * ramp(0.12, 0.45, u) + 0.6 * ramp(1.2, 2.4, u));
+// (it dips as the nose comes up at rotation; after liftoff the climb pitches the ground cleanly out of the bottom of
+// the frame, gone before the first discipline arrives)
+const horizonY = (H, u) => H * (0.8 + 0.04 * ramp(0.1, 0.24, u) + 0.4 * ramp(0.24, 0.46, u) * ramp(0.24, 0.46, u));
 
 // ---- the sky: a sunset at the runway, daylight blue then black with altitude; the Earth's limb rises, stars come out ----
 function atmosphere(g, W, H, t, u, C, S) {
@@ -129,10 +139,10 @@ function atmosphere(g, W, H, t, u, C, S) {
 // roll speeds up (the lights blur into streaks), the nose comes up, the wheels leave the ground and the runway
 // shrinks away below as the climb goes on ----
 function takeoff(g, W, H, t, C, S, u) {
-  const P = C.P, fade = 1 - ramp(1.1, 1.7, u);
+  const P = C.P, fade = 1 - ramp(0.42, 0.5, u);
   const now = t, dt = S.last == null ? 0 : Math.min(0.05, Math.max(0, now - S.last)); S.last = now;
   if (fade <= 0.01) return;
-  const climb = ramp(0.16, 1.1, u), dusk = 1 - ramp(0.4, 1.6, u);
+  const climb = ramp(0.16, 0.46, u), dusk = 1 - ramp(0.4, 1.6, u);
   // ground speed builds through the roll; the runway marks travel at it (accumulated, so scrolling never jumps them)
   const speed = 6 + 34 * ramp(0, 0.3, u) + 20 * climb;
   S.travel = (S.travel || 0) + speed * dt;

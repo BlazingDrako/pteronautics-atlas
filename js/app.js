@@ -254,8 +254,8 @@ function renderHome() {
   };
   const curve = (u, ys) => { const k = Math.min(ys.length - 2, Math.floor(u)), f = Math.min(1, u - k); return ys[k] + (ys[k + 1] - ys[k]) * f; };
   const n = stops.length - 1, at = (u, ys) => curve(u / n * (ys.length - 1), ys);
-  const update = () => {
-    const u = getU(), sec = Math.round(at(u, [0, 30, 75, 120, 165, 300, 540]));
+  const update = u => {
+    const sec = Math.round(at(u, [0, 30, 75, 120, 165, 300, 540]));
     tT.textContent = `T+ 00:${pad(Math.floor(sec / 60))}:${pad(sec % 60)}`;
     tAlt.textContent = at(u, [0, 0.4, 3, 12, 100, 250, 410]).toFixed(u < 2 ? 1 : 0);
     tVel.textContent = at(u, [0, 0.09, 0.45, 1.2, 2.3, 5.6, 7.66]).toFixed(2);
@@ -265,22 +265,22 @@ function renderHome() {
     // one stop at a time: a stop's words fade out where they stand before its scene hands over, and the next stop's
     // words only fade in once its scene has arrived (the scene timing is in js/lib/homeScenes.js)
     secs.forEach((s, k) => {
-      const d = u - k, a = Math.max(0, Math.min(1, (0.32 - Math.abs(d)) / 0.12)), o = a * a * (3 - 2 * a);
+      const d = u - k, a = Math.max(0, Math.min(1, (0.36 - Math.abs(d)) / 0.24)), o = a * a * (3 - 2 * a);
       const inner = s.firstElementChild;
       inner.style.opacity = o.toFixed(3);
       inner.style.transform = `translateY(${(-d * 70).toFixed(1)}px)`;
       inner.classList.toggle('off', o < 0.05);
     });
   };
-  home.addEventListener('scroll', update, { passive: true });
   // tabbing to a link of a stop that is not on screen flies there first
   home.addEventListener('focusin', e => { const s = e.target.closest('.hf-sec'); if (s && s.firstElementChild.classList.contains('off')) go('#' + s.id); });
   addEventListener('keydown', onKey);
   // Home is always dark, except under a secret skin, which brings its own colours
   const syncSkin = () => { if (currentSkin()) delete home.dataset.theme; else home.dataset.theme = 'dark'; };
   syncSkin(); addEventListener('themechange', syncSkin);
-  const stop = runFlight(home, sky, getU);
-  update();
+  // runFlight eases the scroll position and calls update with it every frame, so words, telemetry and picture move together
+  const stop = runFlight(home, sky, getU, update);
+  update(getU());
   homeCleanup = () => { stop(); removeEventListener('keydown', onKey); removeEventListener('themechange', syncSkin); };
 }
 let homeCleanup = null;
