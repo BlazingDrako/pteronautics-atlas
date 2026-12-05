@@ -1,14 +1,25 @@
 // The Home page's one continuous flight (js/app.js renderHome): a single canvas fixed behind the page, drawn from
-// the scroll position u (0 = the hero, 1 = the first discipline, …). As u grows the sky darkens from dawn to space,
-// the runway falls away, the Earth's limb rises and the stars come out, and each discipline's own scene (flow over a
-// wing, a firing nozzle, a beam bending, a rocket climbing, drifting equations, an orbit) passes by in its turn.
+// the scroll position u (0 = the hero, 1 = the first discipline, …). It opens on a runway at sunset, and scrolling
+// is the takeoff; as u grows the sky darkens to space, the ground falls away, the Earth's limb rises and the stars come out, and each
+// discipline's own scene (flow over a wing, a turbofan running, a beam bending, a rocket climbing, drifting
+// equations, an orbit) holds while its section is pinned on screen, then hands over to the next.
+// The sky follows the theme and the secret skins (its colours come from the tokens when a skin is on).
 // Everything stops when Home is left; with reduced motion the scene is redrawn only when the page scrolls.
 //
 //   const stop = runFlight(homeEl, canvas, () => u);
 import { cssVar } from './ui.js';
 
-// the scene for each stop of the flight, in scroll order
-const STOPS = [runway, aero, prop, struct, climb, ref, flight];
+// the scene for each stop of the flight, in scroll order (the takeoff is part of the ground, drawn with the sky)
+const STOPS = [null, aero, prop, struct, climb, ref, flight];
+
+// a css colour as [r, g, b]
+const probe = document.createElement('canvas').getContext('2d');
+function toRGB(c) {
+  probe.fillStyle = 'black'; probe.fillStyle = c || 'black';
+  const v = probe.fillStyle;
+  if (v[0] === '#') return [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16));
+  const m = v.match(/[\d.]+/g); return m ? m.slice(0, 3).map(Number) : [0, 0, 0];
+}
 
 export function runFlight(root, cv, getU) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -21,26 +32,36 @@ export function runFlight(root, cv, getU) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); lg.setTransform(dpr, 0, 0, dpr, 0, 0);
     paint(still ? 4 : performance.now() / 1000);
   };
-  const colors = () => ({ accent: cssVar('--accent'), hl: cssVar('--hl'), warn: cssVar('--warn'), good: cssVar('--good'), t2: cssVar('--text-2'), t3: cssVar('--text-3'), line: cssVar('--border-strong'), bg: cssVar('--stage'), font: cssVar('--font'), mono: cssVar('--mono') });
+  const colors = () => {
+    const C = { accent: cssVar('--accent'), hl: cssVar('--hl'), warn: cssVar('--warn'), good: cssVar('--good'), text: cssVar('--text'), t2: cssVar('--text-2'), t3: cssVar('--text-3'), line: cssVar('--border-strong'), bg: cssVar('--stage'), font: cssVar('--font'), mono: cssVar('--mono') };
+    const st = toRGB(C.bg), ac = toRGB(C.accent), hl = toRGB(C.hl), black = [0, 0, 0];
+    C.stage = st;
+    // the sky at the runway (top, middle, horizon), in daylight blue higher up, and in space
+    C.P = document.documentElement.dataset.skin
+      ? { top: mix(st, ac, 0.06), mid: mix(st, hl, 0.08), low: mix(st, hl, 0.2), dayTop: mix(st, ac, 0.12), dayMid: mix(st, ac, 0.2), dayLow: mix(st, ac, 0.35), space: mix(st, black, 0.4), glow: hl, sun: mix(ac, [255, 255, 255], 0.5), ground: mix(st, black, 0.55) }
+      : { top: [12, 22, 40], mid: [34, 32, 48], low: [62, 44, 52], dayTop: [10, 24, 52], dayMid: [18, 42, 80], dayLow: [26, 58, 104], space: [1, 2, 5], glow: [255, 150, 110], sun: [235, 240, 248], ground: [3, 5, 9] };
+    return C;
+  };
   let C = colors();
   function paint(t) {
     if (!W || !H) return;
     const u = getU();
     g.clearRect(0, 0, W, H);
     atmosphere(g, W, H, t, u, C, sky);
-    // each stop fades in as it nears the middle of the screen, sliding up past the viewer as the page scrolls on
+    takeoff(g, W, H, t, C, sky, u);
+    // one stop at a time: each holds while its words are up (|u − k| < 0.28) and is gone by halfway to the next, so
+    // between stops there is only the sky changing; the next scene arrives before its words do
     STOPS.forEach((draw, k) => {
-      const d = u - k, w = smooth(1 - Math.abs(d) / 0.8);
-      if (w <= 0.003 || k === 0) return;
+      const d = u - k, w = smooth((0.5 - Math.abs(d)) / 0.22);
+      if (!draw || w <= 0.003) return;
+      const slide = Math.sign(d) * Math.max(0, Math.abs(d) - 0.28);
       lg.clearRect(0, 0, W, H);
-      lg.save(); lg.translate(0, -d * H * 0.42); draw(lg, W, H, t, C, S[k], u); lg.restore();
+      lg.save(); lg.translate(0, -slide * H * 1.2); draw(lg, W, H, t, C, S[k], u); lg.restore();
       g.globalAlpha = w; g.drawImage(layer, 0, 0, W, H); g.globalAlpha = 1;
     });
-    // the runway is part of the ground: it sinks with the horizon instead
-    if (u < 1.4) runway(g, W, H, t, C, S[0], u);
     // a dark wash down the left side keeps the big type readable over the scenes
-    const v = g.createLinearGradient(0, 0, W * 0.62, 0);
-    v.addColorStop(0, 'rgba(2,4,8,0.78)'); v.addColorStop(0.55, 'rgba(2,4,8,0.35)'); v.addColorStop(1, 'rgba(2,4,8,0)');
+    const [r0, g0, b0] = C.stage, v = g.createLinearGradient(0, 0, W * 0.62, 0);
+    v.addColorStop(0, `rgba(${r0},${g0},${b0},0.8)`); v.addColorStop(0.55, `rgba(${r0},${g0},${b0},0.35)`); v.addColorStop(1, `rgba(${r0},${g0},${b0},0)`);
     g.fillStyle = v; g.fillRect(0, 0, W, H);
   }
   const ro = new ResizeObserver(size); ro.observe(cv);
@@ -65,16 +86,17 @@ const smooth = x => { x = clamp01(x); return x * x * (3 - 2 * x); };
 const ramp = (a, b, x) => smooth((x - a) / (b - a));
 const mix = (p, q, k) => p.map((v, i) => Math.round(v + (q[i] - v) * k));
 const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
-// where the horizon sits: low on the screen at the runway, then gone below the bottom edge as the vehicle climbs
-const horizonY = (H, u) => H * (0.8 + 0.6 * ramp(0.2, 2.2, u));
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+// where the horizon sits: low on the screen at the runway, then gone below the bottom edge as the jet climbs
+// (it dips as the nose comes up at rotation, then stays in view while the runway shrinks away below)
+const horizonY = (H, u) => H * (0.8 + 0.05 * ramp(0.12, 0.45, u) + 0.6 * ramp(1.2, 2.4, u));
 
-// ---- the sky: dawn at the runway, blue then black with altitude; the Earth's limb rises and the stars come out ----
+// ---- the sky: a sunset at the runway, daylight blue then black with altitude; the Earth's limb rises, stars come out ----
 function atmosphere(g, W, H, t, u, C, S) {
-  const space = ramp(1.5, 4.2, u), dawn = 1 - ramp(0, 2, u);
-  const top = mix(mix([12, 22, 40], [10, 24, 52], ramp(0.5, 2, u)), [1, 2, 5], space);
-  const low = mix(mix([62, 44, 52], [26, 58, 104], ramp(0.3, 2, u)), [2, 4, 9], space);
-  const sky = g.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, rgb(top)); sky.addColorStop(1, rgb(low));
+  const P = C.P, day = ramp(0.5, 1.8, u), space = ramp(1.8, 4.2, u);
+  const top = mix(mix(P.top, P.dayTop, day), P.space, space), mid = mix(mix(P.mid, P.dayMid, day), P.space, space), low = mix(mix(P.low, P.dayLow, day), P.space, space);
+  const hy = horizonY(H, u), sky = g.createLinearGradient(0, 0, 0, Math.max(hy, H));
+  sky.addColorStop(0, rgb(top)); sky.addColorStop(0.62, rgb(mid)); sky.addColorStop(1, rgb(low));
   g.fillStyle = sky; g.fillRect(0, 0, W, H);
   // stars, drifting down a little as the climb goes on
   if (!S.st) { const r = rng(9); S.st = Array.from({ length: 260 }, () => [r(), r(), r()]); }
@@ -89,21 +111,12 @@ function atmosphere(g, W, H, t, u, C, S) {
     }
     g.globalAlpha = 1;
   }
-  // the horizon glow at dawn
-  const hy = horizonY(H, u);
-  if (dawn > 0.01 && hy < H + 40) {
-    const gl = g.createRadialGradient(W * 0.64, hy, 0, W * 0.64, hy, W * 0.7);
-    gl.addColorStop(0, `rgba(255,150,110,${0.38 * dawn})`); gl.addColorStop(0.4, `rgba(255,120,100,${0.12 * dawn})`); gl.addColorStop(1, 'rgba(255,120,100,0)');
-    g.fillStyle = gl; g.fillRect(0, 0, W, H);
-    g.fillStyle = 'rgb(3,5,9)'; g.fillRect(0, hy, W, H - hy + 1);
-    g.strokeStyle = `rgba(255,170,130,${0.55 * dawn})`; g.lineWidth = 1; g.beginPath(); g.moveTo(0, hy); g.lineTo(W, hy); g.stroke();
-  }
   // the Earth's limb, rising from below once the sky goes dark, sinking away again before the orbit
   const lr = ramp(3.0, 4.6, u) * (1 - ramp(5.3, 5.9, u));
   if (lr > 0.01) {
     const R = W * 1.15, cx = W * 0.6, cy = H + R - H * 0.2 * lr;
     const body = g.createRadialGradient(cx, cy - R, R * 0.02, cx, cy, R);
-    body.addColorStop(0, 'rgba(30,70,120,1)'); body.addColorStop(0.08, 'rgba(10,26,48,1)'); body.addColorStop(1, 'rgba(4,8,14,1)');
+    body.addColorStop(0, rgb(mix(P.dayLow, P.space, 0.4))); body.addColorStop(0.08, rgb(mix(P.dayTop, P.space, 0.3))); body.addColorStop(1, rgb(P.space));
     g.globalAlpha = lr;
     g.fillStyle = body; g.beginPath(); g.arc(cx, cy, R, 0, 2 * Math.PI); g.fill();
     // the thin blue line of the atmosphere
@@ -112,25 +125,60 @@ function atmosphere(g, W, H, t, u, C, S) {
   }
 }
 
-// ---- the runway at dawn: edge lights and centre-line dashes rushing toward the viewer ----
-function runway(g, W, H, t, C, S, u) {
-  const hy = horizonY(H, u), fade = 1 - ramp(0.4, 1.3, u);
-  if (fade <= 0.01 || hy > H) return;
-  const vx = W * 0.64, depth = H - hy, roll = (t * 0.9) % 1;
+// ---- the opening: a runway running straight into the sunset, seen from the cockpit. Scrolling is the takeoff: the
+// roll speeds up (the lights blur into streaks), the nose comes up, the wheels leave the ground and the runway
+// shrinks away below as the climb goes on ----
+function takeoff(g, W, H, t, C, S, u) {
+  const P = C.P, fade = 1 - ramp(1.1, 1.7, u);
+  const now = t, dt = S.last == null ? 0 : Math.min(0.05, Math.max(0, now - S.last)); S.last = now;
+  if (fade <= 0.01) return;
+  const climb = ramp(0.16, 1.1, u), dusk = 1 - ramp(0.4, 1.6, u);
+  // ground speed builds through the roll; the runway marks travel at it (accumulated, so scrolling never jumps them)
+  const speed = 6 + 34 * ramp(0, 0.3, u) + 20 * climb;
+  S.travel = (S.travel || 0) + speed * dt;
+  // a little rumble on the ground, smooth once airborne
+  const shake = (1 - climb) * ramp(0.02, 0.25, u) * 1.2;
+  const hy = horizonY(H, u) + shake * Math.sin(t * 53) + shake * 0.6 * Math.sin(t * 31);
   g.globalAlpha = fade;
-  // edges, converging on the horizon
-  g.strokeStyle = 'rgba(160,180,210,0.25)'; g.lineWidth = 1;
-  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(vx + s * 6, hy); g.lineTo(vx + s * W * 0.42, H); g.stroke(); }
-  // perspective: a mark at depth z (0 far … 1 near) sits at y = hy + depth·z², spread by z²
-  for (let k = 0; k < 18; k++) {
-    const z = (k + roll) / 18, zz = z * z, y = hy + depth * zz, spread = 6 + (W * 0.42 - 6) * zz;
-    g.fillStyle = C.warn; g.globalAlpha = fade * (0.2 + 0.8 * z);
-    for (const s of [-1, 1]) { g.beginPath(); g.arc(vx + s * spread, y, 0.6 + 2.6 * zz, 0, 2 * Math.PI); g.fill(); }
-    if (k % 2 === 0) {
-      const z2 = Math.min(1, z + 0.025), y2 = hy + depth * z2 * z2;
-      g.strokeStyle = 'rgba(230,236,244,0.7)'; g.lineWidth = 0.5 + 3 * zz; g.beginPath(); g.moveTo(vx, y); g.lineTo(vx, y2); g.stroke();
-    }
+  // the glow of the sun just under the horizon
+  if (dusk > 0.01) {
+    const gl = g.createRadialGradient(W * 0.64, hy, 0, W * 0.64, hy, W * 0.7);
+    gl.addColorStop(0, rgba(P.glow, 0.4 * dusk)); gl.addColorStop(0.4, rgba(P.glow, 0.12 * dusk)); gl.addColorStop(1, rgba(P.glow, 0));
+    g.fillStyle = gl; g.fillRect(0, 0, W, H);
   }
+  if (hy >= H) { g.globalAlpha = 1; return; }
+  g.fillStyle = rgb(P.ground); g.fillRect(0, hy, W, H - hy + 1);
+  g.strokeStyle = rgba(P.glow, 0.55 * dusk + 0.15); g.lineWidth = 1; g.beginPath(); g.moveTo(0, hy); g.lineTo(W, hy); g.stroke();
+  // perspective from a camera at height hc: a ground point d ahead and x to the side lands at
+  // (vx + f·x/d, hy + f·hc/d). On the ground hc = 1; climbing, hc grows and the runway narrows to a strip
+  const hc = 1 + 28 * climb * climb, f = (H - hy) * 1.15, vx = W * 0.64, half = W * 0.42 / f;
+  const Y = d => hy + f * hc / d, Xs = (x, d) => vx + f * x / d;
+  const dNear = Math.max(0.6, hc * 0.9);
+  // runway surface and edges
+  const dFar = 400;
+  g.fillStyle = 'rgba(255,255,255,0.025)';
+  g.beginPath(); g.moveTo(Xs(-half, dFar), Y(dFar)); g.lineTo(Xs(half, dFar), Y(dFar)); g.lineTo(Xs(half, dNear), Y(dNear)); g.lineTo(Xs(-half, dNear), Y(dNear)); g.closePath(); g.fill();
+  g.strokeStyle = rgba(C.stage.map(v => 255 - v * 0.4), 0.22); g.lineWidth = 1;
+  for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(Xs(sx * half, dFar), Y(dFar)); g.lineTo(Xs(sx * half, dNear), Y(dNear)); g.stroke(); }
+  // marks along the runway: edge lights every unit, centre-line dashes every two, a crosswise line every ten
+  const blur = Math.min(0.9, speed * 0.012);   // how far a mark smears toward the viewer in one glance
+  const mark = (spacing, draw) => {
+    const off = S.travel % spacing;
+    for (let d = spacing - off; d < 90; d += spacing) if (d > dNear * 0.5) draw(d, Math.max(dNear * 0.5, d - blur * spacing * 0.8));
+  };
+  mark(10, d => { g.strokeStyle = 'rgba(255,255,255,0.06)'; g.lineWidth = 1; g.beginPath(); g.moveTo(Xs(-half * 6, d), Y(d)); g.lineTo(Xs(half * 6, d), Y(d)); g.stroke(); });
+  mark(2, (d, d2) => {
+    const k = clamp01(4 / d);
+    g.strokeStyle = rgba(P.sun, 0.25 + 0.5 * k); g.lineWidth = 0.6 + 3.2 * k * (1 / Math.sqrt(hc));
+    g.beginPath(); g.moveTo(vx, Y(d)); g.lineTo(vx, Y(d2 + (d - d2) * 0.5)); g.stroke();
+  });
+  g.strokeStyle = C.warn; g.lineCap = 'round';
+  mark(1, (d, d2) => {
+    const k = clamp01(3 / d);
+    g.globalAlpha = fade * (0.25 + 0.75 * k); g.lineWidth = 1 + 4 * k / Math.sqrt(hc);
+    for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(Xs(sx * half * 1.04, d), Y(d)); g.lineTo(Xs(sx * half * 1.04, d2), Y(d2) + 0.01); g.stroke(); }
+  });
+  g.lineCap = 'butt';
   g.globalAlpha = 1;
 }
 
@@ -154,7 +202,7 @@ function climb(g, W, H, t, C, S, u) {
   const plume = g.createLinearGradient(0, y + L / 2, 0, y + L / 2 + L * 0.9 * flick);
   plume.addColorStop(0, 'rgba(255,236,220,0.95)'); plume.addColorStop(0.15, C.hl); plume.addColorStop(1, 'rgba(255,120,90,0)');
   g.fillStyle = plume; g.beginPath(); g.moveTo(x - R * 0.9, y + L / 2); g.quadraticCurveTo(x - R * 2.6 * flick, y + L * 0.9, x, y + L / 2 + L * 0.95 * flick); g.quadraticCurveTo(x + R * 2.6 * flick, y + L * 0.9, x + R * 0.9, y + L / 2); g.closePath(); g.fill();
-  g.fillStyle = 'rgb(226,232,240)'; g.strokeStyle = C.line; g.lineWidth = 1;
+  g.fillStyle = C.text; g.strokeStyle = C.line; g.lineWidth = 1;
   g.beginPath(); g.moveTo(x - R, y + L / 2); g.lineTo(x - R, y - L / 2 + R * 2.4); g.quadraticCurveTo(x - R, y - L / 2, x, y - L / 2 - R * 0.6); g.quadraticCurveTo(x + R, y - L / 2, x + R, y - L / 2 + R * 2.4); g.lineTo(x + R, y + L / 2); g.closePath(); g.fill();
   // interstage band and grid fins
   g.fillStyle = 'rgb(30,36,46)'; g.fillRect(x - R, y - L * 0.08, 2 * R, L * 0.035);
@@ -202,39 +250,103 @@ function aero(g, W, H, t, C, S) {
   g.fillStyle = C.bg; g.fill(); g.strokeStyle = C.accent; g.lineWidth = 2; g.stroke();
 }
 
-// ---- Propulsion: a bell nozzle firing, with shock diamonds that shimmer in the plume ----
-function prop(g, W, H, t, C) {
-  const cy = H * 0.5, s = Math.min(H * 0.3, W * 0.12, 200), x0 = W * 0.6;
-  const throat = s * 0.22, exit = s * 0.62, len = s * 1.5;
-  const wall = k => { const u = k / 30; return throat + (exit - throat) * Math.sqrt(u); };
-  // plume: a glow, then the diamonds
-  const flick = 1 + 0.04 * Math.sin(t * 31) + 0.03 * Math.sin(t * 17);
-  const pl = g.createLinearGradient(x0 + len, 0, W, 0);
-  pl.addColorStop(0, C.hl); pl.addColorStop(1, 'rgba(0,0,0,0)');
-  g.globalAlpha = 0.35; g.fillStyle = pl;
-  g.beginPath(); g.moveTo(x0 + len, cy - exit); g.quadraticCurveTo(x0 + len + s * 3, cy - exit * 0.95 * flick, W + 20, cy - exit * 0.6); g.lineTo(W + 20, cy + exit * 0.6); g.quadraticCurveTo(x0 + len + s * 3, cy + exit * 0.95 * flick, x0 + len, cy + exit); g.closePath(); g.fill();
+// ---- Propulsion: a turbofan in section, fan spinning; air splits into the bypass and the core, which heats
+// stage by stage through the compressor, combustor and turbine and leaves as a hot jet inside a cool sheath ----
+function prop(g, W, H, t, C, S) {
+  const Lx = Math.min(W * 0.4, 680), R = Math.min(H * 0.2, Lx * 0.26), x0 = W * 0.78 - Lx * 0.5, cy = H * 0.48;
+  const X = f => x0 + f * Lx;
+  const lerp = (a, b, k) => a + (b - a) * k, seg = (f, a, b) => clamp01((f - a) / (b - a));
+  // radii (fractions of R) along the engine, f = 0 at the inlet lip
+  const nacIn = f => f < 0.06 ? 1.04 - 0.04 * seg(f, 0, 0.06) : 1 - 0.12 * seg(f, 0.3, 0.62);
+  const nacOut = f => 1.06 + 0.1 * Math.sin(Math.PI * Math.min(1, f / 0.7)) * (f < 0.62 ? 1 : 0) - 0.12 * seg(f, 0.45, 0.62);
+  const cowl = f => f < 0.62 ? 0.46 + 0.05 * Math.sin(Math.PI * seg(f, 0.24, 0.62)) : lerp(0.46, 0.3, seg(f, 0.62, 0.84));
+  const casing = f => f < 0.46 ? lerp(0.43, 0.32, seg(f, 0.24, 0.46)) : f < 0.58 ? 0.36 : f < 0.72 ? lerp(0.3, 0.37, seg(f, 0.58, 0.72)) : lerp(0.37, 0.25, seg(f, 0.72, 0.84));
+  // the spool: spinner, compressor drum, a slim shaft through the combustor, turbine discs, tail cone
+  const hub = f => f < 0.03 ? 0 : f < 0.15 ? 0.24 * Math.sqrt(seg(f, 0.03, 0.15)) : f < 0.24 ? lerp(0.24, 0.2, seg(f, 0.15, 0.24))
+    : f < 0.46 ? 0.2 : f < 0.48 ? lerp(0.2, 0.07, seg(f, 0.46, 0.48)) : f < 0.57 ? 0.07 : f < 0.59 ? lerp(0.07, 0.19, seg(f, 0.57, 0.59))
+    : f < 0.84 ? lerp(0.19, 0.15, seg(f, 0.59, 0.84)) : 0.15 * (1 - seg(f, 0.84, 0.95));
+  const now = t; const dt = S.last == null ? 0 : Math.min(0.05, Math.max(0, now - S.last)); S.last = now;
+  // exhaust: a hot core jet inside the cooler bypass sheath
+  const ex = X(0.84), shim = 1 + 0.04 * Math.sin(t * 23);
+  const jet = g.createLinearGradient(ex, 0, ex + Lx * 0.7, 0);
+  jet.addColorStop(0, C.hl); jet.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalAlpha = 0.5; g.fillStyle = jet;
+  g.beginPath(); g.moveTo(ex, cy - R * 0.25); g.quadraticCurveTo(ex + Lx * 0.3, cy - R * 0.3 * shim, ex + Lx * 0.7, cy - R * 0.12); g.lineTo(ex + Lx * 0.7, cy + R * 0.12); g.quadraticCurveTo(ex + Lx * 0.3, cy + R * 0.3 * shim, ex, cy + R * 0.25); g.closePath(); g.fill();
+  const sheath = g.createLinearGradient(X(0.62), 0, X(0.62) + Lx * 0.8, 0);
+  sheath.addColorStop(0, C.accent); sheath.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalAlpha = 0.14; g.fillStyle = sheath;
+  g.beginPath(); g.moveTo(X(0.62), cy - R * nacIn(0.62)); g.lineTo(X(0.62) + Lx * 0.8, cy - R * 0.35); g.lineTo(X(0.62) + Lx * 0.8, cy + R * 0.35); g.lineTo(X(0.62), cy + R * nacIn(0.62)); g.closePath(); g.fill();
   g.globalAlpha = 1;
-  const d = exit * 1.6;
-  for (let k = 0; k < 7; k++) {
-    const x = x0 + len + d * (k + 0.55), a = Math.max(0, 1 - k / 7) * (0.75 + 0.25 * Math.sin(t * 9 + k * 1.7));
-    g.globalAlpha = a; g.strokeStyle = C.warn; g.lineWidth = 1.4;
-    g.beginPath(); g.moveTo(x - d / 2, cy - exit * 0.8 * (1 - k * 0.07)); g.lineTo(x, cy); g.lineTo(x - d / 2, cy + exit * 0.8 * (1 - k * 0.07)); g.stroke();
-    const r = g.createRadialGradient(x, cy, 0, x, cy, exit * 0.35); r.addColorStop(0, C.hl); r.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = r; g.beginPath(); g.ellipse(x, cy, exit * 0.35, exit * 0.22, 0, 0, 2 * Math.PI); g.fill();
+  // combustor glow
+  const cf = 0.85 + 0.15 * Math.sin(t * 19) * Math.sin(t * 7);
+  const burn = g.createRadialGradient(X(0.53), cy, 0, X(0.53), cy, R * 0.6);
+  burn.addColorStop(0, C.hl); burn.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalAlpha = 0.9 * cf; g.fillStyle = burn; g.fillRect(X(0.44), cy - R * 0.6, Lx * 0.2, R * 1.2); g.globalAlpha = 1;
+  // solid parts, both halves: nacelle, core cowl, the spool
+  const band = (f0, f1, inner, outer, sgn) => {
+    g.beginPath();
+    for (let k = 0; k <= 40; k++) { const f = lerp(f0, f1, k / 40); g.lineTo(X(f), cy - sgn * R * outer(f)); }
+    for (let k = 40; k >= 0; k--) { const f = lerp(f0, f1, k / 40); g.lineTo(X(f), cy - sgn * R * inner(f)); }
+    g.closePath(); g.fill(); g.stroke();
+  };
+  const metal = rgb(mix(C.stage, toRGB(C.accent), 0.16));
+  g.fillStyle = metal; g.strokeStyle = C.accent; g.lineWidth = 1.5; g.lineJoin = 'round';
+  for (const sgn of [1, -1]) {
+    band(0, 0.62, nacIn, nacOut, sgn);
+    band(0.24, 0.84, casing, cowl, sgn);
+  }
+  g.beginPath();
+  for (let k = 0; k <= 60; k++) { const f = lerp(0.03, 0.95, k / 60); g.lineTo(X(f), cy - R * hub(f)); }
+  for (let k = 60; k >= 0; k--) { const f = lerp(0.03, 0.95, k / 60); g.lineTo(X(f), cy + R * hub(f)); }
+  g.closePath(); g.fill(); g.stroke();
+  // blade rows: compressor (cool to warm) and turbine (hot), rotors shimmering as they turn
+  const rows = [...Array.from({ length: 9 }, (_, k) => [0.26 + k * 0.024, k / 8 * 0.6, k % 2 === 0]), ...Array.from({ length: 5 }, (_, k) => [0.6 + k * 0.026, 1, k % 2 === 0])];
+  for (const [f, heat, rotor] of rows) {
+    const x = X(f), col = heat < 0.3 ? C.accent : heat < 1 ? C.warn : C.hl;
+    g.strokeStyle = col; g.lineWidth = 2.4; g.globalAlpha = rotor ? 1 : 0.55;
+    g.setLineDash(rotor ? [3, 2] : []); g.lineDashOffset = rotor ? -t * 40 : 0;
+    for (const sgn of [1, -1]) { g.beginPath(); g.moveTo(x, cy - sgn * R * hub(f)); g.lineTo(x, cy - sgn * R * casing(f)); g.stroke(); }
+  }
+  g.setLineDash([]); g.globalAlpha = 1;
+  // flow: particles in the bypass and in the core, coloured by how hot the air is there
+  if (!S.p) { const r = rng(17); S.p = Array.from({ length: 220 }, (_, k) => ({ f: r() * 1.5 - 0.2, q: r(), sgn: r() < 0.5 ? 1 : -1, core: k % 3 === 0, s: 0.8 + r() * 0.4 })); }
+  const sp = (p, f) => (p.core ? (f < 0.24 ? 0.2 : f < 0.46 ? 0.13 : f < 0.58 ? 0.2 : 0.42) : 0.26) * p.s;
+  g.lineCap = 'round';
+  for (const p of S.p) {
+    p.f += sp(p, p.f) * dt;
+    if (p.f > 1.35) { p.f = -0.2; p.q = Math.random(); }
+    const f = p.f;
+    let lo, hi;
+    if (p.core) { lo = f < 0.15 ? 0.06 : f < 0.95 ? hub(f) : 0; hi = f < 0.24 ? 0.45 : f < 0.84 ? casing(f) : 0.25 * (1 - 0.3 * seg(f, 0.84, 1.35)); }
+    else { lo = f < 0.24 ? 0.47 : f < 0.84 ? cowl(Math.max(f, 0.24)) + 0.02 : 0.3 - 0.06 * seg(f, 0.84, 1.35); hi = f < 0 ? 1 + -f * 1.2 : f < 0.62 ? nacIn(f) - 0.02 : nacIn(0.62) - 0.5 * seg(f, 0.62, 1.35); }
+    if (hi <= lo) continue;
+    const r = lerp(lo, hi, p.q), y = cy - p.sgn * R * r, x = X(f), len = sp(p, f) * Lx * 0.09;
+    const heat = p.core ? (f < 0.24 ? 0 : f < 0.46 ? seg(f, 0.24, 0.46) * 0.6 : 1) : 0;
+    g.strokeStyle = heat < 0.3 ? C.accent : heat < 1 ? C.warn : C.hl;
+    g.globalAlpha = (0.35 + 0.5 * (p.core ? 1 : 0.6)) * (1 - seg(f, 1.05, 1.35)) * seg(f, -0.2, -0.05);
+    g.lineWidth = p.core ? 1.6 : 1.2; g.beginPath(); g.moveTo(x - len, y); g.lineTo(x, y); g.stroke();
   }
   g.globalAlpha = 1;
-  // chamber and bell
-  g.strokeStyle = C.accent; g.lineWidth = 2; g.fillStyle = C.bg;
-  const ch = s * 0.5, cl = s * 0.8;
-  g.beginPath(); g.moveTo(x0 - cl, cy - ch); g.lineTo(x0 - s * 0.25, cy - ch); g.quadraticCurveTo(x0 - s * 0.05, cy - throat, x0, cy - throat);
-  for (let k = 0; k <= 30; k++) g.lineTo(x0 + len * k / 30, cy - wall(k));
-  g.lineTo(x0 + len, cy + exit);
-  for (let k = 30; k >= 0; k--) g.lineTo(x0 + len * k / 30, cy + wall(k));
-  g.quadraticCurveTo(x0 - s * 0.05, cy + throat, x0 - s * 0.25, cy + ch); g.lineTo(x0 - cl, cy + ch); g.closePath(); g.fill(); g.stroke();
-  // cooling channels
-  g.globalAlpha = 0.35; g.lineWidth = 1;
-  for (let k = 3; k < 30; k += 3) { const x = x0 + len * k / 30; g.beginPath(); g.moveTo(x, cy - wall(k)); g.lineTo(x, cy + wall(k)); g.stroke(); }
+  // the fan, spinning: each blade seen edge-on sweeps between the two halves
+  const fx = X(0.15), N = 22, ph = t * 7;
+  for (let i = 0; i < N; i++) {
+    const th = ph + i * 2 * Math.PI / N, c = Math.cos(th), sn = Math.sin(th);
+    const r0 = hub(0.15) * R, r1 = 0.98 * R, tw = sn * Lx * 0.022;
+    g.strokeStyle = C.text; g.globalAlpha = 0.2 + 0.7 * (sn + 1) / 2; g.lineWidth = 2.6;
+    g.beginPath(); g.moveTo(fx - tw * 0.4, cy - c * r0); g.lineTo(fx + tw, cy - c * r1); g.stroke();
+  }
   g.globalAlpha = 1;
+  // the spinner
+  g.fillStyle = metal; g.strokeStyle = C.accent; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(X(0.03), cy); for (let k = 0; k <= 20; k++) { const f = lerp(0.03, 0.15, k / 20); g.lineTo(X(f), cy - R * hub(f)); } for (let k = 20; k >= 0; k--) { const f = lerp(0.03, 0.15, k / 20); g.lineTo(X(f), cy + R * hub(f)); } g.closePath(); g.fill(); g.stroke();
+  // what each part is, along the bottom
+  g.font = `500 ${11}px ${C.mono}`; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = C.t3; g.strokeStyle = C.line; g.lineWidth = 1;
+  const ly = cy + R * 1.32;
+  [[0.15, 'FAN'], [0.36, 'COMPRESSOR'], [0.53, 'COMBUSTOR'], [0.65, 'TURBINE'], [0.84, 'NOZZLE']].forEach(([f, label], k) => {
+    const dy = k % 2 ? 16 : 0;   // every other label a line lower, so neighbours never touch
+    g.beginPath(); g.moveTo(X(f), ly - 8); g.lineTo(X(f), ly - 2 + dy); g.stroke(); g.fillText(label, X(f), ly + 2 + dy);
+  });
+  g.textAlign = 'start';
 }
 
 // ---- Structures: a simply supported beam, deflecting under a load that walks along it ----

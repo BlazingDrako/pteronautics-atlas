@@ -159,10 +159,16 @@ function renderHome() {
   const live = modules.filter(m => m.status === 'live'), planned = modules.filter(m => m.status !== 'live');
   const groups = [...new Set(modules.map(m => m.group))];
   const pad = n => String(n).padStart(2, '0');
-  const go = sel => view.querySelector(sel)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  // scroll a stop to the middle of its pinned stretch, where its scene is held
+  const go = sel => {
+    const sec = view.querySelector(sel); if (!sec) return;
+    home.scrollTo({ top: sec.offsetTop + (sec.offsetHeight - home.clientHeight) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  // a tool: a button with its icon and name; its one-line description is the tooltip
   const toolLink = m => m.status === 'live'
-    ? h('a', { class: 'hf-tool', href: '#/' + m.id }, h('span', { class: 'hf-tool-name' }, m.title, icon('arrow-right', 16)), h('span', { class: 'hf-tool-blurb' }, m.blurb))
-    : h('div', { class: 'hf-tool soon' }, h('span', { class: 'hf-tool-name' }, m.title, h('span', { class: 'tag' }, 'Coming soon')), h('span', { class: 'hf-tool-blurb' }, m.blurb));
+    ? h('a', { class: 'hf-tool', href: '#/' + m.id, title: m.blurb }, h('span', { class: 'hf-tool-ic' }, icon(m.icon, 20)), h('span', { class: 'hf-tool-name' }, m.title), icon('arrow-right', 16))
+    : h('div', { class: 'hf-tool soon', title: m.blurb }, h('span', { class: 'hf-tool-ic' }, icon(m.icon, 20)), h('span', { class: 'hf-tool-name' }, m.title), h('span', { class: 'tag' }, 'Soon'));
+  const sec = (attrs, ...kids) => h('section', attrs, h('div', { class: 'hf-sec-in' }, ...kids));
 
   // the bar along the top: the logo, search, theme and the TOOLS menu (the sidebar is hidden on Home)
   const themeBtn = h('button', { class: 'hf-icon-btn', type: 'button' });
@@ -200,24 +206,24 @@ function renderHome() {
 
   // the stops of the flight: the hero, one per discipline, and orbit at the end
   const stops = [{ id: 'hf-0', label: 'Liftoff' }, ...groups.map((g, k) => ({ id: 'hf-' + (k + 1), label: (BANDS[g] || {}).short || g })), { id: 'hf-' + (groups.length + 1), label: 'Orbit' }];
-  const hero = h('section', { class: 'hf-sec hf-hero', id: 'hf-0' },
+  const hero = sec({ class: 'hf-sec hf-hero', id: 'hf-0' },
     h('span', { class: 'hf-kicker' }, `${live.length} tools · free · runs in your browser`),
     h('h1', {}, 'Aerospace engineering ', h('span', { class: 'accent' }, 'you can see.')),
-    h('p', { class: 'hf-lede' }, 'Professional-grade analysis tools with a visual to attach every concept to: watch pressure build on a wing, the boundary layer thicken and separate, shocks form and engines breathe.'),
+    h('p', { class: 'hf-lede' }, 'Professional-grade aerospace analysis, with a live picture for every concept.'),
     h('div', { class: 'hf-actions' },
       h('a', { class: 'hf-cta primary', href: '#/airfoil' }, 'Open Airfoil Lab', icon('arrow-right', 16)),
       (() => { const b = h('button', { class: 'hf-cta', type: 'button' }, 'Begin the flight'); b.addEventListener('click', () => go('#hf-1')); return b; })()));
   const band = (g, k) => {
     const meta = BANDS[g] || { line: '' }, list = modules.filter(m => m.group === g);
-    return h('section', { class: 'hf-sec', id: 'hf-' + (k + 1) },
+    return sec({ class: 'hf-sec', id: 'hf-' + (k + 1) },
       h('span', { class: 'hf-kicker' }, `${pad(k + 1)} / ${pad(groups.length)} · ${list.length} ${list.length === 1 ? 'tool' : 'tools'}`),
       h('h2', {}, g), h('p', { class: 'hf-lede' }, meta.line),
       h('div', { class: 'hf-tool-list' }, ...list.map(toolLink)));
   };
-  const orbit = h('section', { class: 'hf-sec hf-end', id: stops[stops.length - 1].id },
+  const orbit = sec({ class: 'hf-sec hf-end', id: stops[stops.length - 1].id },
     h('span', { class: 'hf-kicker' }, 'Orbit insertion'),
     h('h2', {}, 'Nominal orbit.'),
-    h('p', { class: 'hf-lede' }, 'Free and open source under the GPL-3.0 license. Nothing to install, no sign-up: every tool runs in your browser.'),
+    h('p', { class: 'hf-lede' }, 'Free, open source, and every tool runs in your browser.'),
     h('div', { class: 'hf-actions' },
       (() => { const b = h('button', { class: 'hf-cta primary', type: 'button' }, 'All tools', icon('menu', 16)); b.addEventListener('click', () => setMenu(true)); return b; })(),
       (() => { const b = h('button', { class: 'hf-cta', type: 'button' }, 'Back to liftoff'); b.addEventListener('click', () => go('#hf-0')); return b; })()),
@@ -234,7 +240,7 @@ function renderHome() {
     h('div', { class: 'hf-readout' }, h('span', {}, 'Speed'), h('div', {}, tVel, h('small', {}, ' km/s'))));
 
   const sky = h('canvas', { class: 'hf-sky', 'aria-hidden': 'true' });
-  const home = h('div', { class: 'home hf', 'data-theme': 'dark' }, sky, bar,
+  const home = h('div', { class: 'home hf' }, sky, bar,
     h('main', { class: 'hf-flight' }, hero, ...groups.map(band), orbit), telem, menu);
   view.append(home);
 
@@ -256,22 +262,36 @@ function renderHome() {
     fill.style.width = (u / n * 100).toFixed(2) + '%';
     const near = Math.round(u);
     dots.forEach((d, k) => { d.classList.toggle('done', k <= u + 0.001); d.classList.toggle('here', k === near); });
+    // one stop at a time: a stop's words fade out where they stand before its scene hands over, and the next stop's
+    // words only fade in once its scene has arrived (the scene timing is in js/lib/homeScenes.js)
+    secs.forEach((s, k) => {
+      const d = u - k, a = Math.max(0, Math.min(1, (0.32 - Math.abs(d)) / 0.12)), o = a * a * (3 - 2 * a);
+      const inner = s.firstElementChild;
+      inner.style.opacity = o.toFixed(3);
+      inner.style.transform = `translateY(${(-d * 70).toFixed(1)}px)`;
+      inner.classList.toggle('off', o < 0.05);
+    });
   };
   home.addEventListener('scroll', update, { passive: true });
+  // tabbing to a link of a stop that is not on screen flies there first
+  home.addEventListener('focusin', e => { const s = e.target.closest('.hf-sec'); if (s && s.firstElementChild.classList.contains('off')) go('#' + s.id); });
   addEventListener('keydown', onKey);
+  // Home is always dark, except under a secret skin, which brings its own colours
+  const syncSkin = () => { if (currentSkin()) delete home.dataset.theme; else home.dataset.theme = 'dark'; };
+  syncSkin(); addEventListener('themechange', syncSkin);
   const stop = runFlight(home, sky, getU);
   update();
-  homeCleanup = () => { stop(); removeEventListener('keydown', onKey); };
+  homeCleanup = () => { stop(); removeEventListener('keydown', onKey); removeEventListener('themechange', syncSkin); };
 }
 let homeCleanup = null;
 
 // what each discipline says on Home, and its name on the telemetry bar
 const BANDS = {
-  Aerodynamics: { short: 'Aero', line: 'Air bending round a wing, shocks standing off a wedge, flow you can paint into.' },
-  Propulsion: { short: 'Propulsion', line: 'Cycles, rockets, jets, rotors and the heat they have to shed, station by station.' },
-  Structures: { short: 'Structures', line: 'Beams, trusses and frames that bend where you push, and the materials that hold.' },
-  Flight: { short: 'Flight', line: 'From the atmosphere to orbit and back: flying, steering, launching, coming home.' },
-  Reference: { short: 'Reference', line: 'Every formula, solved for any of its variables and plotted against the rest.' },
+  Aerodynamics: { short: 'Aero', line: 'Wings, shocks and flow you can paint into.' },
+  Propulsion: { short: 'Propulsion', line: 'Cycles, rockets, jets and rotors, station by station.' },
+  Structures: { short: 'Structures', line: 'Beams, frames and materials that bend where you push.' },
+  Flight: { short: 'Flight', line: 'From the atmosphere to orbit and back.' },
+  Reference: { short: 'Reference', line: 'Every formula, solved for any variable.' },
 };
 
 function renderPlanned(m) {

@@ -148,12 +148,15 @@ Atlas is moving to one design language shared with Pteronautics Hangar (the "fli
   (`OrbitView.onApsis`; the scale holds still while you drag). Launch & Reentry: `timeline()` in
   `js/modules/launch/common.js` scrubs every flight (event ticks; dragging pauses Play). Formula Library: each input's
   symbol is a scrub chip (drag sideways or arrow keys).
-- **Home** is one continuous flight, always dark, with no sidebar (`body.on-home`): a thin bar along the top (logo,
+- **Home** is one continuous flight, with no sidebar (`body.on-home`): a thin bar along the top (logo,
   search ⌘K, theme, **Tools**, which opens a full-screen menu of every tool by discipline; Esc closes it), one canvas
-  fixed behind the page that `runFlight` (`js/lib/homeScenes.js`) draws from the scroll position u (runway at dawn →
-  wing → nozzle → beam → rocket climbing past the Kármán line → equations among the stars → orbit), a screen per
-  discipline (`BANDS` in `js/app.js`) with its name in poster type and its tools as rows, and launch-webcast
-  telemetry along the bottom (T+, altitude and speed climb with u; the stage dots jump to each stop). With reduced
+  fixed behind the page that `runFlight` (`js/lib/homeScenes.js`) draws from the scroll position u (a runway at sunset:
+  the roll, rotation and climb → wing → turbofan → beam → rocket climbing past the Kármán line → equations among the stars →
+  orbit). Each stop is two screens of scrolling, shown one at a time: its words (fixed on screen, opacity set by
+  renderHome's `update`) fade out before its scene leaves, there is a stretch of sky alone, then the next scene arrives
+  and only then its words; tools are icon buttons (their description is the tooltip). Under a secret skin the sky takes its
+  colours from the skin's tokens; otherwise Home forces dark. Discipline names come from `BANDS` in `js/app.js`;
+  launch-webcast telemetry runs along the bottom (T+, altitude and speed climb with u; the stage dots jump to each stop). With reduced
   motion the scene is redrawn only on scroll; everything stops when Home is left.
 - **Concepts view:** concept cards are not mixed into the working views. Each tool gets a **Concepts** view (last in
   its view bar) with one chapter per view, the chapter of the view you came from marked; the module declares
