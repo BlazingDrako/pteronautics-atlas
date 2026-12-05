@@ -135,9 +135,13 @@ export class EngineView {
   frame() {
     const W = this.el.clientWidth, H = this.el.clientHeight, pad = 28, I = this.ins || {};
     const l = I.l || 0, r = I.r || 0, top = I.t || 0, bot = I.b || 0, Wf = Math.max(160, W - l - r), Hf = Math.max(140, H - top - bot);
-    const rmax = this.geo.rmax * 1.08;
-    const sx = x => l + pad + (x + 0.03) / 1.09 * (Wf - 2 * pad);
-    const sc = Math.min((Hf / 2 - 24) / rmax, (Wf - 2 * pad) / 1.09 * 0.55);
+    // true-ish proportions: the engine is drawn about 2.2 times as long as its diameter, as large as fits, and centred;
+    // it never stretches to the width of the stage
+    const rmax = this.geo.rmax * 1.08, LD = 2.2;
+    const half = Math.max(30, Math.min(Hf / 2 - 30, (Wf - 2 * pad) / (2 * LD)));
+    const Lpx = 2 * LD * half, x0 = l + (Wf - Lpx) / 2;
+    const sx = x => x0 + (x + 0.03) / 1.09 * Lpx;
+    const sc = half / rmax;
     const cy = top + Hf / 2 + 6;
     return { W, H, sx, sy: (r, side) => cy - side * r * sc, cy, sc, top, bot };
   }

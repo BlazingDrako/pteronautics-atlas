@@ -39,25 +39,25 @@ function nozzle(x, y, h, len, dir) {
 const stripesX = (nx, every, width) => (i) => ((i % every) < width ? [0, 0, 1, 0] : null);
 
 export const SCENES = [
-  { id: 'cylinder', group: 'Bodies in a stream', label: 'Cylinder', aspect: 3, Re: 150, sym: 'D', length: 'cylinder diameter D',
+  { id: 'cylinder', group: 'Bodies in a stream', label: 'Cylinder', aspect: 2.4, Re: 150, sym: 'D', length: 'cylinder diameter D',
     blurb: 'Uniform flow past a circular cylinder. Raise the Reynolds number to watch the wake go from attached flow, to a steady pair of eddies, to the alternating Kármán vortex street.',
     build: body('circle') },
-  { id: 'square', group: 'Bodies in a stream', label: 'Square', aspect: 3, Re: 150, sym: 'D', length: 'side D',
+  { id: 'square', group: 'Bodies in a stream', label: 'Square', aspect: 2.4, Re: 150, sym: 'D', length: 'side D',
     blurb: 'A square cylinder. The flow has to separate at the sharp front corners, whatever the Reynolds number, so the wake is wider and sheds more slowly than behind a circle.',
     build: body('square') },
-  { id: 'plate', group: 'Bodies in a stream', label: 'Flat plate (across the flow)', aspect: 3, Re: 150, sym: 'D', length: 'plate length D',
+  { id: 'plate', group: 'Bodies in a stream', label: 'Flat plate (across the flow)', aspect: 2.4, Re: 150, sym: 'D', length: 'plate length D',
     blurb: 'A thin plate square-on to the flow, the bluntest body there is: very wide wake, big vortices, high drag. Select it with Move and change its angle to turn it into a wing.',
     build: body('plate') },
-  { id: 'triangle', group: 'Bodies in a stream', label: 'Triangle', aspect: 3, Re: 150, sym: 'D', length: 'side D',
+  { id: 'triangle', group: 'Bodies in a stream', label: 'Triangle', aspect: 2.4, Re: 150, sym: 'D', length: 'side D',
     blurb: 'An equilateral triangle pointing into the flow. The flow stays attached along the slanted faces and separates at the back corners. Rotate it 180° (select it with Move) to face the flat side upstream.',
     build: body('triangle') },
-  { id: 'airfoil', group: 'Bodies in a stream', label: 'Airfoil', aspect: 3, Re: 1000, sym: 'c', length: 'chord c',
+  { id: 'airfoil', group: 'Bodies in a stream', label: 'Airfoil', aspect: 2.4, Re: 1000, sym: 'c', length: 'chord c',
     blurb: 'A NACA 2412 wing section. Change the angle of attack in "Selected obstacle" and watch the flow over the upper surface separate and the wing stall. Reynolds numbers here are thousands of times lower than a real aircraft\'s.',
     build: (nx, ny) => {
       const c = Math.round(ny / 3), x = Math.round(nx * 0.25), y = ny / 2;
       return { ...external, objects: [ob('airfoil', x, y, c, { ref: true, naca: '2412', angle: 8 })], L: c, probe: [Math.round(x + 1.5 * c), Math.floor(y)] };
     } },
-  { id: 'tandem', group: 'Bodies in a stream', label: 'Two cylinders in tandem', aspect: 3.5, Re: 150, sym: 'D', length: 'cylinder diameter D',
+  { id: 'tandem', group: 'Bodies in a stream', label: 'Two cylinders in tandem', aspect: 2.8, Re: 150, sym: 'D', length: 'cylinder diameter D',
     blurb: 'Two cylinders one behind the other, 4 D apart. The downstream one sits in the first one\'s wake and is buffeted by its vortices. Drag them closer together (Move tool) and the gap fills with trapped, slow fluid.',
     build: (nx, ny) => {
       const D = Math.round(ny / 9), cx = Math.round(nx / 6), cy = ny / 2;
@@ -83,13 +83,13 @@ export const SCENES = [
       dyeInit: (i, j) => (Math.floor(j / Math.max(3, Math.round(ny / 16))) % 2 ? [0, 0, 1, 0] : null), dye: { streaks: false, body: false, decay: 1 }, probe: [Math.round(nx / 2), Math.round(ny / 2)],
     }) },
 
-  { id: 'jet', group: 'Jets', label: 'Jet into still fluid', aspect: 3, Re: 300, sym: 'h', length: 'nozzle width h',
+  { id: 'jet', group: 'Jets', label: 'Jet into still fluid', aspect: 2.4, Re: 300, sym: 'h', length: 'nozzle width h',
     blurb: 'A jet blows into fluid at rest. The fast and still fluid shear against each other, and the shear layers roll up into vortices (the Kelvin–Helmholtz instability) that mix the jet with its surroundings, so it spreads and slows down.',
     build: (nx, ny) => {
       const h = Math.round(ny / 10), y = ny / 2, nz = nozzle(Math.round(nx * 0.08), y, h, Math.round(nx * 0.06), 1);
       return { objects: nz.objs, forced: [nz.forced], L: h, inflow: 0, bc: { x: 'flow', y: 'slip' }, init: () => [1, 0, 0], dye: { streaks: false, body: false }, wobble: { amp: 0.04, period: 4 * h / U_LAT }, probe: [Math.round(nx * 0.4), Math.floor(y)] };
     } },
-  { id: 'jets2', group: 'Jets', label: 'Two colliding jets', aspect: 3, Re: 200, sym: 'h', length: 'nozzle width h',
+  { id: 'jets2', group: 'Jets', label: 'Two colliding jets', aspect: 2.4, Re: 200, sym: 'h', length: 'nozzle width h',
     blurb: 'Two equal jets meet head-on. Between them is a stagnation point, where the flow stops and the pressure peaks, and the fluid escapes sideways. Above a modest Re the collision flaps from side to side.',
     build: (nx, ny) => {
       const h = Math.round(ny / 10), y = ny / 2;
@@ -97,7 +97,7 @@ export const SCENES = [
       return { objects: [...a.objs, ...b.objs], forced: [a.forced, b.forced], L: h, inflow: 0, bc: { x: 'flow', y: 'slip' }, init: () => [1, 0, 0], dye: { streaks: false, body: false }, wobble: { amp: 0.02, period: 9 * h / U_LAT }, probe: [Math.round(nx / 2), Math.floor(y)] };
     } },
 
-  { id: 'empty', group: 'Your own', label: 'Empty wind tunnel', aspect: 3, Re: 200, sym: 'D', length: 'size of the first shape you add',
+  { id: 'empty', group: 'Your own', label: 'Empty wind tunnel', aspect: 2.4, Re: 200, sym: 'D', length: 'size of the first shape you add',
     blurb: 'Uniform flow and nothing in it. Pick a shape and click to place it, paint obstacles with the brush, stir the fluid, or click with the Dye tool to release ink.',
     build: (nx, ny) => ({ ...external, objects: [], L: Math.round(ny / 9), probe: [Math.round(nx / 2), Math.floor(ny / 2)] }) },
 ];

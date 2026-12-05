@@ -105,8 +105,14 @@ export function tbmTab({ keep = o => o } = {}) {
       if (isFinite(bw)) { dot(S.theta, bw / DEG, S.branch === 'weak' ? acc : t2, S.branch === 'weak' ? 6 : 4.5); dot(S.theta, bs / DEG, S.branch === 'strong' ? acc : t2, S.branch === 'strong' ? 6 : 4.5); }
       // legend
       const items = [[acc, `M₁ = ${M.toFixed(3)}`, null], [t2, 'weak branch', null], [t3, 'strong branch', [3, 3]], ...(S.showMax ? [[bad, 'θmax (detachment)', [6, 4]]] : []), ...(S.showSonic ? [[warn, 'M₂ = 1', [2, 3]]] : [])];
-      let x = tr.pl + 10, y = tr.pt + 12; c.font = '11px ' + cssVar('--font');
-      for (const [col, lab, d] of items) { c.strokeStyle = col; c.lineWidth = 2; c.setLineDash(d || []); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 16, y); c.stroke(); c.setLineDash([]); c.fillStyle = t2; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(lab, x + 20, y); y += 16; }
+      // in the empty lower-right corner (large θ, small β: below every curve), on its own panel so no line runs through it
+      c.font = '12px ' + cssVar('--font');
+      const lw = 34 + Math.max(...items.map(i => c.measureText(i[1]).width)), lh = 18, bw0 = lw + 16, bh0 = items.length * lh + 12;
+      const bx = tr.pl + tr.iw - bw0 - 10, by = tr.pt + tr.ih - bh0 - 10;
+      c.fillStyle = cssVar('--bg-elev'); c.globalAlpha = 0.94; c.beginPath(); c.roundRect(bx, by, bw0, bh0, 8); c.fill(); c.globalAlpha = 1;
+      c.strokeStyle = cssVar('--border-strong'); c.lineWidth = 1; c.stroke();
+      let x = bx + 10, y = by + 6 + lh / 2;
+      for (const [col, lab, d] of items) { c.strokeStyle = col; c.lineWidth = 2.2; c.setLineDash(d || []); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 20, y); c.stroke(); c.setLineDash([]); c.fillStyle = cssVar('--text'); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(lab, x + 28, y); y += lh; }
       if (!isFinite(bw)) { c.fillStyle = bad; c.font = '600 12px ' + cssVar('--font'); c.textAlign = 'center'; c.fillText(`θ > θmax = ${(G.thetaMax(M, g) / DEG).toFixed(2)}° → detached shock`, tr.sx(S.theta), tr.pt + tr.ih - 20); }
     } else {
       // pressure–deflection polar for M1, plus reflected polar from state 2 (weak)

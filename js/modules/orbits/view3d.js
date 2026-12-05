@@ -40,7 +40,7 @@ export class OrbitView {
     this.cv.addEventListener('wheel', e => { e.preventDefault(); this.cam.zoom = Math.max(0.3, Math.min(12, this.cam.zoom * Math.exp(-e.deltaY * 0.0015))); this.draw(); }, { passive: false });
     this.ro = new ResizeObserver(() => this.draw()); this.ro.observe(this.el);
     // a scene: shown full screen by the deck, which says what floats over it (js/lib/deck.js)
-    this.el.dataset.fill = ''; this.el.__setInsets = ins => { this.ins = ins; this.draw(); };
+    this.el.dataset.fill = ''; this.el.dataset.head = 'side'; this.el.__setInsets = ins => { this.ins = ins; this.draw(); };
     this.onTheme = () => this.draw(); addEventListener('themechange', this.onTheme);
   }
   setView(az, el) { this.cam.az = az * D; this.cam.el = el * D; this.draw(); }

@@ -23,6 +23,9 @@ export class Viewer3D {
     this.pending = null; this.hover = null; this.t0 = performance.now();
     this.pointers = new Map();
     new ResizeObserver(() => { if (!this.fitted) this.fit(); this.draw(); }).observe(this.stage);
+    // a scene: shown full screen by the deck, which says what floats over it (js/lib/deck.js)
+    this.stage.dataset.fill = '';
+    this.stage.__setInsets = ins => { this.ins = ins; this.fit(); this.draw(); };
     this.bind();
     addEventListener('themechange', () => this.draw());
   }
@@ -53,9 +56,11 @@ export class Viewer3D {
     let sx = 0, sy = 0;
     for (const n of this.app.model().nodes) { const d = [n.x - this.center[0], n.y - this.center[1], (n.z || 0) - this.center[2]]; sx = Math.max(sx, Math.abs(dot(d, this.r))); sy = Math.max(sy, Math.abs(dot(d, this.u))); }
     sx = Math.max(sx, size * 0.08); sy = Math.max(sy, size * 0.08);
-    const mx = W < 520 ? 34 : 70, my = W < 520 ? 44 : 64;
-    this.scale = Math.min((W / 2 - mx) / sx, (H / 2 - my) / sy);
-    this.pan = [0, 6]; this.fitted = true;
+    const mx = W < 520 ? 34 : 70, my = W < 520 ? 44 : 64, I = this.ins || {}, l = I.l || 0, r = I.r || 0, t = I.t || 0, b = I.b || 0;
+    const Wf = Math.max(160, W - l - r), Hf = Math.max(120, H - t - b);
+    this.scale = Math.min((Wf / 2 - mx) / sx, (Hf / 2 - my) / sy);
+    // centred in the part of the stage nothing floats over
+    this.pan = [(l - r) / 2, (t - b) / 2 + 6]; this.fitted = true;
   }
   setView(name) {
     const v = { iso: [-58, 24], front: [-90, 0], side: [0, 0], top: [-90, 90] }[name];

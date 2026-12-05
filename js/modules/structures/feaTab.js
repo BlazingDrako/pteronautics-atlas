@@ -151,6 +151,10 @@ export function feaTab({ keep = o => o } = {}) {
 
   // ---------------------------------------------------------------- canvas
   const stage = h('div', { class: 'stage st-stage st-fea', tabindex: 0 });
+  // a scene: shown full screen by the deck, which says what floats over it (js/lib/deck.js)
+  let ins = {};
+  stage.dataset.fill = '';
+  stage.__setInsets = v => { ins = v; fitView(); draw(); };
   const cv = h('canvas'), ctx = cv.getContext('2d');
   const readout = h('div', { class: 'readout' }), legend = h('div', { class: 'legend st-cbar' }), busy = h('div', { class: 'st-busy' }, h('span', { class: 'spin-prop' }), 'Solving…');
   const toolbar = h('div', { class: 'st-tools' });
@@ -177,7 +181,7 @@ export function feaTab({ keep = o => o } = {}) {
     let bb = built ? size() : null;
     if (st.model === 'custom' && st.custom.outline.length) { const xs = st.custom.outline.map(p => p[0]), ys = st.custom.outline.map(p => p[1]); bb = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; bb.s = Math.max(bb.x1 - bb.x0, bb.y1 - bb.y0); }
     if (!bb || !isFinite(bb.s)) bb = { x0: 0, x1: 0.2, y0: 0, y1: 0.1, s: 0.2 };
-    const narrow = W < 600, padL = narrow ? 60 : 80, padR = narrow ? 52 : 130, padT = 50, padB = 100;
+    const narrow = W < 600, padL = (narrow ? 60 : 80) + (ins.l || 0), padR = (narrow ? 52 : 130) + (ins.r || 0), padT = 50 + (ins.t || 0), padB = 100 + (ins.b || 0);
     const sc = Math.min((W - padL - padR) / Math.max(bb.x1 - bb.x0, bb.s * 0.2), (H - padT - padB) / Math.max(bb.y1 - bb.y0, bb.s * 0.2));
     view = { s: sc, ox: padL + (W - padL - padR - (bb.x1 - bb.x0) * sc) / 2 - bb.x0 * sc, oy: padT + (H - padT - padB + (bb.y1 - bb.y0) * sc) / 2 + bb.y0 * sc };
   }

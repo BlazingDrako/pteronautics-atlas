@@ -72,6 +72,8 @@ export function toolShell(root, { title, sub = '', concepts = [], chapters = nul
     // the scene's card gives its title and toggles to the bar along the top; the card itself is left empty
     if (inCard) { for (const c of [...inCard.children]) if (c !== scene && !c.contains(scene)) head.append(c); inCard.hidden = true; }
     vis.append(scene);
+    // a scene may ask for its bar down the right side instead (wide stages with a square picture)
+    if (scene.dataset.head === 'side') w.classList.add('fd-head-side');
     head.hidden = !head.childElementCount;
     if (m) strip.append(m, allTile.el); else strip.hidden = true;
     w.__fd = { vis, head, strip, scene, m, allTile };
@@ -84,11 +86,16 @@ export function toolShell(root, { title, sub = '', concepts = [], chapters = nul
     const gap = 12, W = w.getBoundingClientRect();
     const floating = dock.parentNode === w && !ui.hidden;
     const l = floating ? dock.getBoundingClientRect().right - W.left + gap : 0;
-    const t = F.head.hidden ? 0 : F.head.getBoundingClientRect().bottom - W.top + gap;
+    const side = w.classList.contains('fd-head-side');
+    const t = F.head.hidden || side ? 0 : F.head.getBoundingClientRect().bottom - W.top + gap;
+    const r = !F.head.hidden && side ? W.right - F.head.getBoundingClientRect().left + gap : 0;
     const b = F.strip.hidden ? 0 : W.bottom - F.strip.getBoundingClientRect().top + gap;
     w.style.setProperty('--fill-l', l + 'px'); w.style.setProperty('--fill-t', t + 'px'); w.style.setProperty('--fill-b', b + 'px');
+    // folded, the inputs leave a small card in the top-left corner: tool columns there start below it
+    const folded = dock.parentNode === w && ui.hidden;
+    w.style.setProperty('--dock-b', folded ? dock.getBoundingClientRect().bottom - W.top + gap + 'px' : '0px');
     if (F.m) { F.allTile.el.hidden = F.m.childElementCount <= 5; F.m.style.setProperty('--n', Math.max(1, F.m.childElementCount)); }
-    const ins = { l, t, r: 0, b };
+    const ins = { l, t, r, b };
     const k = JSON.stringify(ins);
     if (k !== F.k) { F.k = k; F.scene.__setInsets && F.scene.__setInsets(ins); }
   }

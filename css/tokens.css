@@ -13,6 +13,8 @@
 
   /* type: six sizes, nothing else */
   --fs-display: 52px;   /* a tool's name on Home, the one big result */
+  --fs-poster: clamp(56px, 8.4vw, 132px);   /* Home only: the discipline names over the flight */
+  --fs-micro: 11px;     /* Home only: the telemetry captions */
   --fs-title: 28px;     /* view and section titles */
   --fs-readout: 22px;   /* the number in a readout tile */
   --fs-body: 16px;      /* reading text, concept cards */

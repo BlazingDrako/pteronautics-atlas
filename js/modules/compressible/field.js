@@ -336,6 +336,7 @@ export class FieldStage {
     if (!this.onScreen) return;
     g.setTransform(T.dpr, 0, 0, T.dpr, 0, 0);
     g.clearRect(0, 0, T.W, T.H);
+    if (sc.animated && sc.draw) this.drawAnimated(ctx);
     if (this.layers.particles && sc.spawn && this.grid) this.stepParticles(ctx, onField);
     else if (this.clearTrails) { this.trail.getContext('2d').clearRect(0, 0, this.trail.width, this.trail.height); this.clearTrails = false; }
   }
@@ -369,7 +370,14 @@ export class FieldStage {
     const o = this.over.getContext('2d');
     o.setTransform(T.dpr, 0, 0, T.dpr, 0, 0);
     o.clearRect(0, 0, T.W, T.H);
-    if (sc.draw) sc.draw({ ...ctx, g: o });
+    if (sc.draw && !sc.animated) sc.draw({ ...ctx, g: o });
+  }
+  // a scene that moves by itself (animated: true, such as the sound-wave source) redraws its overlay every frame
+  drawAnimated(ctx) {
+    const T = this.T, o = this.over.getContext('2d');
+    o.setTransform(T.dpr, 0, 0, T.dpr, 0, 0);
+    o.clearRect(0, 0, T.W, T.H);
+    this.scene.draw({ ...ctx, g: o });
   }
 
   stepParticles(ctx, onField) {

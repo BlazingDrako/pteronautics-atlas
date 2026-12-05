@@ -1,11 +1,8 @@
 {
  "css/styles.css": {
   "hex": 92,
-  "font-px": 174,
-  "radius": 80
- },
- "js/app.js": {
-  "hex": 3
+  "font-px": 166,
+  "radius": 78
  },
  "js/lib/eggs.js": {
   "hex": 1

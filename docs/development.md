@@ -44,7 +44,7 @@ js/solvers/turboDesign.js      spanwise velocity triangles, blade cooling and st
 js/lib/tabbed.js               shared tabbed-module shell used by the newer modules
 js/lib/deck.js                 toolShell(): the flight-deck shell (top bar, view bar, inputs dock, Concepts view, full-screen stage) every tool but Airfoil Lab sits in
 js/lib/sky.js                  skyStrip(): a draggable altitude column for a stage's edge
-js/lib/homeScenes.js           the live scenes behind the Home page's discipline bands
+js/lib/homeScenes.js           Home's one continuous flight: the scroll-driven scene behind the page (runFlight)
 js/modules/wings/              Wings & 3D Aero UI (planform editor, 3-D wing view, stall, wake & downwash, winglets, aircraft)
 js/solvers/wing.js             vortex lattice, lifting line, Trefftz drag, ground effect, Göthert, stall strips, wake roll-up (no DOM)
 js/modules/orbits/             Orbital Mechanics UI (3-D orbit view, transfers, ground tracks on a simplified world map, Δv budget)
@@ -130,9 +130,13 @@ Atlas is moving to one design language shared with Pteronautics Hangar (the "fli
   the view's readout row (`.metrics`) a strip along the bottom showing five numbers plus **All numbers** (N). It is
   opt-in: only renderers that can keep their picture clear of what floats over them take part, by setting
   `el.dataset.fill = ''` and `el.__setInsets = ({ l, t, r, b }) => …` (css px of the stage covered on each side), then
-  centring their picture in what is left. Charts and diagrams stay ordinary cards. Scenes that opt in: the shock and
+  centring their picture in what is left. A scene that also sets `el.dataset.head = 'side'` gets its bar as a slim
+  column down the right edge instead (inset `r`), for square pictures on a wide stage (the 3-D orbit). When the inputs
+  are folded, `--dock-b` on the wrapper is the bottom of the folded card, so tool columns in the top-left start below
+  it. `FieldStage` scenes with `animated: true` have their `draw` redrawn every frame (the sound-wave cone) instead
+  of once with the static field. Charts and diagrams stay ordinary cards. Scenes that opt in: the shock and
   nozzle fields (`FieldStage`), the 3-D wing, orbit and spacecraft views, the rocket and jet engine cut-aways, the
-  Sandbox tunnel and the Structures editor. The wrapper is built inside the view's own content, so a view a tool keeps
+  Sandbox tunnel, and the Structures editor, 3-D frame and FEA views. The wrapper is built inside the view's own content, so a view a tool keeps
   and shows again comes back as it was. Scenes must size from their container (a ResizeObserver), not a fixed height.
 - **Grips and handles:** a view's main quantity can also be a handle on the picture, always a second way in (its
   slider stays in the inputs and both follow each other). Airfoil Lab: drag the trailing-edge ring to deflect the flap
@@ -144,9 +148,13 @@ Atlas is moving to one design language shared with Pteronautics Hangar (the "fli
   (`OrbitView.onApsis`; the scale holds still while you drag). Launch & Reentry: `timeline()` in
   `js/modules/launch/common.js` scrubs every flight (event ticks; dragging pauses Play). Formula Library: each input's
   symbol is a scrub chip (drag sideways or arrow keys).
-- **Home** is one full-screen band per discipline (`BANDS` in `js/app.js`), each with a live canvas scene from
-  `js/lib/homeScenes.js` (`runScenes`: animates only bands on screen, stops when Home is left, still with reduced
-  motion), the tools as links over it and the full tool cards below.
+- **Home** is one continuous flight, always dark, with no sidebar (`body.on-home`): a thin bar along the top (logo,
+  search ⌘K, theme, **Tools**, which opens a full-screen menu of every tool by discipline; Esc closes it), one canvas
+  fixed behind the page that `runFlight` (`js/lib/homeScenes.js`) draws from the scroll position u (runway at dawn →
+  wing → nozzle → beam → rocket climbing past the Kármán line → equations among the stars → orbit), a screen per
+  discipline (`BANDS` in `js/app.js`) with its name in poster type and its tools as rows, and launch-webcast
+  telemetry along the bottom (T+, altitude and speed climb with u; the stage dots jump to each stop). With reduced
+  motion the scene is redrawn only on scroll; everything stops when Home is left.
 - **Concepts view:** concept cards are not mixed into the working views. Each tool gets a **Concepts** view (last in
   its view bar) with one chapter per view, the chapter of the view you came from marked; the module declares
   `conceptsTab: 'concepts'` so search links concept results there.
@@ -172,7 +180,7 @@ The shock and supersonic stages (`js/modules/compressible/field.js`, `FieldStage
 1. Make `js/modules/<name>/index.js` exporting the module object, following an existing tabbed module
    (`js/modules/rocket/index.js` is a compact example; it builds its frame with `toolShell`), and `learn.js` with its concept notes.
 2. Keep the physics in `js/solvers/<name>.js` with no DOM access, so it can be tested on its own.
-3. Register it in `js/app.js` (replacing the planned entry, if there is one) and add a card preview in `js/previews.js`.
+3. Register it in `js/app.js` (replacing the planned entry, if there is one) and a line for its discipline in `BANDS` if it starts a new one.
 4. Add tests in `tests/<name>.tests.js` and register them in `tests/tests.js`; add a page in `docs/modules/`.
 
 ## Tests

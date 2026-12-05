@@ -160,7 +160,7 @@
 .fd-hero-strip .metric .k, .fd-hero-strip .metric .s { font-size: var(--fs-label); line-height: 1.25; }
 .fd-hero-strip > .k-tile { flex: none; align-self: stretch; background: var(--glass); }
 /* the structure editor's tools and banner move clear of the inputs and the title bar */
-.fd-hero .st-tools { left: max(var(--s3), var(--fill-l, 0px)); top: max(var(--s3), var(--fill-t, 0px)); }
+.fd-hero .st-tools, .fd-hero .st-cam { left: max(var(--s3), var(--fill-l, 0px)); top: max(var(--s3), var(--fill-t, 0px), var(--dock-b, 0px)); }
 .fd-hero .st-banner { top: max(var(--s3), var(--fill-t, 0px)); left: calc(50% + var(--fill-l, 0px) / 2); }
 /* the field renderer's own panels keep clear of the bars */
 .fd-hero .stage .layers { top: max(var(--s3), var(--fill-t, 0px)); right: var(--s3); }
@@ -196,3 +196,14 @@
   .fd-grid { padding: var(--s3); }
   .fd-nums .k-panel-body { grid-template-columns: minmax(0, 1fr); }
 }
+/* overlays that a scene puts in its own top corners sit below the glass bar along the stage's top */
+.fd-hero .wg-view .wg-views { top: max(var(--s3), var(--fill-t, 0px)); right: var(--s3); }
+/* the jet engine is long and slim: a shorter stage, so the T–s and along-the-engine plots come up beside it */
+.fd-stagewrap:has(.eng-stage:not(.rk-stage)) { height: max(460px, calc(72dvh - var(--fd-top-h))); }
+
+/* side bar: the scene's title, toggles and camera buttons in a slim column on the right, so a square picture keeps the full height */
+.fd .fd-hero.fd-head-side .fd-hero-head { left: auto; right: var(--s3); width: 13.5rem; max-height: calc(100% - var(--fill-b, 0px) - var(--s3)); overflow-y: auto; }
+.fd-head-side .fd-hero-head .row { flex-direction: column; align-items: stretch !important; flex-wrap: nowrap !important; margin: 0 !important; }
+.fd-head-side .fd-hero-head .row .row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1) !important; }
+.fd-head-side .fd-hero-head .row .row.orb-layers { display: flex; gap: var(--s2) !important; }
+.fd-head-side .fd-hero-head .btn { white-space: normal; text-align: center; }

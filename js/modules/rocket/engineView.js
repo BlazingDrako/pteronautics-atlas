@@ -79,7 +79,8 @@ export class EngineView {
     // plume length depends only on the engine, so the drawing does not jump as the altitude changes
     const pl = this.plumeOn ? Math.min(2.2 * L, Math.max(1.6 * D.De, 1.6 * L)) : 0;
     const I = this.ins || {}, t = I.t || 0, Hf = Math.max(120, H - t - (I.b || 0));
-    const total = L + pl, padL = 28 + (I.l || 0), padR = 16 + (I.r || 0);
+    // room on the left for the injector dome, which bulges ahead of the injector face, and on the right for the sky strip
+    const total = L + pl, padL = 64 + (I.l || 0), padR = 72 + (I.r || 0);
     const s = Math.min((W - padL - padR) / total, (Hf - 56) / (2 * Rmax * 1.12));
     const x0 = padL + (W - padL - padR - total * s) / 2, cy = t + Hf / 2;
     return { s, X: x => x0 + (x - geo.xInj) * s, Y: r => cy - r * s, cy, pl, W, H, inv: X => geo.xInj + (X - x0) / s };

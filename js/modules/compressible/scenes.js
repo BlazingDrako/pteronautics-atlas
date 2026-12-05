@@ -754,7 +754,7 @@ export function buildScene(id, P) {
     else if (M === 1 || Math.abs(M - 1) < 0.01) R.insights.push({ type: 'w', t: 'Sonic: waves pile up', d: 'At M = 1 all wavefronts touch at the source: a flat wall of compressed waves. This is the "sound barrier".' });
     else R.insights.push({ type: 'i', t: 'Subsonic: sound escapes ahead', d: `Wavefronts bunch up ahead (Doppler shift) but still outrun the source, so the air ahead is "warned" — that's why subsonic flow turns smoothly before reaching a body.` });
     R.metrics.push({ k: 'Mach angle μ', v: M > 1 ? deg(Math.asin(1 / M)) : '—' }, { k: 'Doppler (ahead)', v: M < 1 ? (1 / (1 - M)).toFixed(2) + '× pitch' : '—' });
-    return { ...R, scene: { bounds: b, noField: true,
+    return { ...R, scene: { bounds: b, noField: true, animated: true,
       draw: ctx => {
         const { g, T, t } = ctx, period = 0.35, a = 1.1, life = 6.5;
         const ink = ctx.dark ? '230,234,240' : '20,24,33';

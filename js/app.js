@@ -18,8 +18,7 @@ import { rotorsModule } from './modules/rotors/index.js';
 import { materialsModule } from './modules/materials/index.js';
 import { launchModule } from './modules/launch/index.js';
 import { spacecraftModule } from './modules/spacecraft/index.js';
-import { PREVIEWS } from './previews.js';
-import { runScenes } from './lib/homeScenes.js';
+import { runFlight } from './lib/homeScenes.js';
 import { watchViews } from './lib/export.js';
 import { initSearch, openSearch, searchShortcut } from './lib/search.js';
 import { loadSkin, setSkin, currentSkin, toggleSkinMenu, initEggs, flyby } from './lib/eggs.js';
@@ -143,8 +142,11 @@ function route() {
   const id = (location.hash.replace(/^#\/?/, '') || 'home').split('?')[0];
   for (const a of nav.querySelectorAll('.nav-item[data-id]')) a.classList.toggle('active', a.dataset.id === id);
   if (current && current.unmount) current.unmount();
+  if (homeCleanup) { homeCleanup(); homeCleanup = null; }
   view.replaceChildren();
   const m = modules.find(m => m.id === id);
+  // Home has no sidebar: its own bar along the top and the TOOLS menu take its place
+  document.body.classList.toggle('on-home', !m);
   if (!m) { current = null; renderHome(); return; }
   current = m;
   document.title = `${m.title} — Pteronautics Atlas`;
@@ -154,101 +156,123 @@ function route() {
 
 function renderHome() {
   document.title = 'Pteronautics Atlas: Free Aerospace Engineering Tools in Your Browser';
-  const card = m => {
-    const live = m.status === 'live';
-    const tag = h('span', { class: 'tag' + (live ? ' live' : '') }, live ? 'Ready' : 'Coming soon');
-    return h(live ? 'a' : 'div', { class: 'card' + (live ? '' : ' dim'), href: live ? '#/' + m.id : null },
-      PREVIEWS[m.id] ? h('div', { class: 'card-preview', html: PREVIEWS[m.id]() }) : null,
-      h('div', { class: 'row' }, h('div', { class: 'ci' }, icon(m.icon, 20)), h('div', { class: 'grow' }), tag),
-      h('h3', {}, m.title), h('p', {}, m.blurb), h('ul', {}, ...m.features.map(f => h('li', {}, f))));
-  };
   const live = modules.filter(m => m.status === 'live'), planned = modules.filter(m => m.status !== 'live');
-  const groups = [...new Set(live.map(m => m.group))];
-  const section = (title, list, extra) => h('section', { class: 'home-section' + (extra || '') },
-    h('div', { class: 'home-section-head' }, h('h2', {}, title), h('span', {}, list.length + (list.length === 1 ? ' tool' : ' tools'))),
-    h('div', { class: 'cards' }, ...list.map(card)));
-  // one full-screen band per discipline, SpaceX style: a live scene behind the discipline's name, its tools below
-  const scenes = [];
-  const band = (g, k) => {
-    const meta = BANDS[g] || { scene: 'ref', line: '' }, list = live.filter(m => m.group === g), cv = h('canvas', { class: 'home-band-scene', 'aria-hidden': 'true' });
-    scenes.push([cv, meta.scene]);
-    return h('section', { class: 'home-band', id: 'band-' + g.toLowerCase() },
-      h('div', { class: 'home-band-stage' }, cv,
-        h('div', { class: 'home-band-title' },
-          h('span', { class: 'home-band-n' }, String(k + 1).padStart(2, '0') + ' / ' + String(groups.length).padStart(2, '0')),
-          h('h2', {}, g), h('p', {}, meta.line),
-          h('div', { class: 'home-band-tools' }, ...list.map(m => h('a', { class: 'home-band-link', href: '#/' + m.id }, m.title, icon('arrow-right', 14)))))),
-      h('div', { class: 'home-inner home-band-cards' },
-        h('div', { class: 'home-section-head' }, h('h2', {}, g), h('span', {}, list.length + (list.length === 1 ? ' tool' : ' tools'))),
-        h('div', { class: 'cards' }, ...list.map(card))));
+  const groups = [...new Set(modules.map(m => m.group))];
+  const pad = n => String(n).padStart(2, '0');
+  const go = sel => view.querySelector(sel)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const toolLink = m => m.status === 'live'
+    ? h('a', { class: 'hf-tool', href: '#/' + m.id }, h('span', { class: 'hf-tool-name' }, m.title, icon('arrow-right', 16)), h('span', { class: 'hf-tool-blurb' }, m.blurb))
+    : h('div', { class: 'hf-tool soon' }, h('span', { class: 'hf-tool-name' }, m.title, h('span', { class: 'tag' }, 'Coming soon')), h('span', { class: 'hf-tool-blurb' }, m.blurb));
+
+  // the bar along the top: the logo, search, theme and the TOOLS menu (the sidebar is hidden on Home)
+  const themeBtn = h('button', { class: 'hf-icon-btn', type: 'button' });
+  const paintTheme = () => { const dark = resolvedTheme() === 'dark'; themeBtn.replaceChildren(icon(dark ? 'sun' : 'moon')); themeBtn.title = (dark ? 'Light theme' : 'Dark theme') + ' for the tools (shift-click for more)'; themeBtn.setAttribute('aria-label', dark ? 'Light theme' : 'Dark theme'); };
+  themeBtn.addEventListener('click', e => {
+    if (e.shiftKey) { toggleSkinMenu(themeBtn, id => { setSkin(id); applyTheme(); paintTheme(); buildNav(); }); return; }
+    if (currentSkin()) { setSkin(''); setTheme('light'); } else setTheme(resolvedTheme() === 'dark' ? 'light' : 'dark');
+    paintTheme(); buildNav();
+  });
+  paintTheme();
+  const searchBtn = h('button', { class: 'hf-search', type: 'button', title: `Search modules, concepts and formulas (${searchShortcut()})` }, icon('search', 16), h('span', {}, 'Search'), h('span', { class: 'kbd' }, searchShortcut()));
+  searchBtn.addEventListener('click', () => openSearch());
+  const toolsBtn = h('button', { class: 'hf-tools-btn', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'hf-menu' }, h('span', {}, 'Tools'), icon('menu', 18));
+
+  // the TOOLS menu: every tool, by discipline, over the whole screen
+  const closeBtn = h('button', { class: 'hf-icon-btn', type: 'button', 'aria-label': 'Close the tools menu', title: 'Close (Esc)' }, icon('close'));
+  const menu = h('div', { class: 'hf-menu', id: 'hf-menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'All tools', hidden: true },
+    h('div', { class: 'hf-menu-head' }, h('span', { class: 'hf-menu-title' }, `All tools · ${live.length}`), closeBtn),
+    h('div', { class: 'hf-menu-grid' }, ...groups.map((g, k) => h('section', { class: 'hf-menu-col' },
+      h('h3', {}, h('span', { class: 'hf-n' }, pad(k + 1)), g),
+      ...modules.filter(m => m.group === g).map(m => m.status === 'live'
+        ? h('a', { href: '#/' + m.id }, icon(m.icon, 18), h('span', {}, m.title))
+        : h('span', { class: 'soon' }, icon(m.icon, 18), h('span', {}, m.title + ' · soon')))))));
+  const setMenu = open => {
+    menu.hidden = !open; toolsBtn.setAttribute('aria-expanded', String(open)); home.classList.toggle('menu-open', open);
+    if (open) menu.querySelector('a')?.focus(); else toolsBtn.focus();
   };
-  const browse = h('a', { class: 'btn hero-btn', href: '#tools' }, 'Browse tools');
-  browse.addEventListener('click', e => { e.preventDefault(); view.querySelector('#tools')?.scrollIntoView({ behavior: 'smooth' }); });
-  const jump = h('nav', { class: 'home-jump', 'aria-label': 'Disciplines' }, ...groups.map(g => {
-    const a = h('a', { href: '#band-' + g.toLowerCase() }, g);
-    a.addEventListener('click', e => { e.preventDefault(); view.querySelector('#band-' + g.toLowerCase())?.scrollIntoView({ behavior: 'smooth' }); });
-    return a;
-  }));
-  const home = h('div', { class: 'home' },
-    h('header', { class: 'home-hero' },
-      h('div', { class: 'home-hero-art', 'aria-hidden': 'true', html: HERO_PLANE_SVG }),
-      h('div', { class: 'home-hero-text' },
-        h('span', { class: 'hero-pill' }, `${live.length} tools · free · runs in your browser`),
-        h('h1', {}, 'Aerospace engineering ', h('span', { class: 'accent' }, 'you can see.')),
-        h('p', {}, 'Professional-grade analysis tools with a visual to attach every concept to: watch pressure build on a wing, the boundary layer thicken and separate, shocks form and engines breathe.'),
-        h('div', { class: 'hero-actions' }, h('a', { class: 'btn primary hero-btn', href: '#/airfoil' }, 'Open Airfoil Lab', icon('arrow-right', 16)), browse)),
-      jump),
-    h('div', { id: 'tools' }, ...groups.map(band)),
-    planned.length ? h('div', { class: 'home-inner' }, section('Coming soon', planned, ' soon')) : null,
-    h('div', { class: 'home-inner' }, h('footer', { class: 'home-credit' }, 'Made by Andrew Aguiar')));
+  toolsBtn.addEventListener('click', () => setMenu(menu.hidden));
+  closeBtn.addEventListener('click', () => setMenu(false));
+  menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+  const onKey = e => { if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); setMenu(false); } };
+
+  const brand = h('a', { class: 'hf-brand', href: '#/', title: 'Pteronautics Atlas' }, brandMark(), h('span', { class: 'hf-brand-name' }, 'Pteronautics'), h('span', { class: 'hf-brand-sub' }, 'Atlas'));
+  const bar = h('header', { class: 'hf-top' }, brand, h('div', { class: 'grow' }), searchBtn, themeBtn, toolsBtn);
+
+  // the stops of the flight: the hero, one per discipline, and orbit at the end
+  const stops = [{ id: 'hf-0', label: 'Liftoff' }, ...groups.map((g, k) => ({ id: 'hf-' + (k + 1), label: (BANDS[g] || {}).short || g })), { id: 'hf-' + (groups.length + 1), label: 'Orbit' }];
+  const hero = h('section', { class: 'hf-sec hf-hero', id: 'hf-0' },
+    h('span', { class: 'hf-kicker' }, `${live.length} tools · free · runs in your browser`),
+    h('h1', {}, 'Aerospace engineering ', h('span', { class: 'accent' }, 'you can see.')),
+    h('p', { class: 'hf-lede' }, 'Professional-grade analysis tools with a visual to attach every concept to: watch pressure build on a wing, the boundary layer thicken and separate, shocks form and engines breathe.'),
+    h('div', { class: 'hf-actions' },
+      h('a', { class: 'hf-cta primary', href: '#/airfoil' }, 'Open Airfoil Lab', icon('arrow-right', 16)),
+      (() => { const b = h('button', { class: 'hf-cta', type: 'button' }, 'Begin the flight'); b.addEventListener('click', () => go('#hf-1')); return b; })()));
+  const band = (g, k) => {
+    const meta = BANDS[g] || { line: '' }, list = modules.filter(m => m.group === g);
+    return h('section', { class: 'hf-sec', id: 'hf-' + (k + 1) },
+      h('span', { class: 'hf-kicker' }, `${pad(k + 1)} / ${pad(groups.length)} · ${list.length} ${list.length === 1 ? 'tool' : 'tools'}`),
+      h('h2', {}, g), h('p', { class: 'hf-lede' }, meta.line),
+      h('div', { class: 'hf-tool-list' }, ...list.map(toolLink)));
+  };
+  const orbit = h('section', { class: 'hf-sec hf-end', id: stops[stops.length - 1].id },
+    h('span', { class: 'hf-kicker' }, 'Orbit insertion'),
+    h('h2', {}, 'Nominal orbit.'),
+    h('p', { class: 'hf-lede' }, 'Free and open source under the GPL-3.0 license. Nothing to install, no sign-up: every tool runs in your browser.'),
+    h('div', { class: 'hf-actions' },
+      (() => { const b = h('button', { class: 'hf-cta primary', type: 'button' }, 'All tools', icon('menu', 16)); b.addEventListener('click', () => setMenu(true)); return b; })(),
+      (() => { const b = h('button', { class: 'hf-cta', type: 'button' }, 'Back to liftoff'); b.addEventListener('click', () => go('#hf-0')); return b; })()),
+    h('footer', { class: 'home-credit' }, 'Made by Andrew Aguiar'));
+
+  // telemetry along the bottom, as on a launch webcast: the clock, altitude and speed climb with the page
+  const tT = h('b', {}, 'T+ 00:00:00'), tAlt = h('b', {}, '0'), tVel = h('b', {}, '0.00');
+  const dots = stops.map((s, k) => { const b = h('button', { class: 'hf-dot', type: 'button', title: s.label, 'aria-label': 'Go to ' + s.label }, h('i', {}), h('span', {}, s.label)); b.addEventListener('click', () => go('#' + s.id)); return b; });
+  const fill = h('div', { class: 'hf-track-fill' });
+  const telem = h('div', { class: 'hf-telem', 'aria-hidden': 'false' },
+    h('div', { class: 'hf-readout' }, h('span', {}, 'Mission clock'), tT),
+    h('div', { class: 'hf-stages' }, h('div', { class: 'hf-track' }, fill), ...dots),
+    h('div', { class: 'hf-readout' }, h('span', {}, 'Altitude'), h('div', {}, tAlt, h('small', {}, ' km'))),
+    h('div', { class: 'hf-readout' }, h('span', {}, 'Speed'), h('div', {}, tVel, h('small', {}, ' km/s'))));
+
+  const sky = h('canvas', { class: 'hf-sky', 'aria-hidden': 'true' });
+  const home = h('div', { class: 'home hf', 'data-theme': 'dark' }, sky, bar,
+    h('main', { class: 'hf-flight' }, hero, ...groups.map(band), orbit), telem, menu);
   view.append(home);
-  runScenes(home, scenes);
+
+  // u: which stop is in the middle of the screen, as a continuous number (1.5 = halfway from the first discipline to the second)
+  const secs = [...home.querySelectorAll('.hf-sec')];
+  const getU = () => {
+    const c = home.scrollTop + home.clientHeight / 2, mids = secs.map(s => s.offsetTop + s.offsetHeight / 2);
+    if (c <= mids[0]) return 0;
+    for (let k = 0; k < mids.length - 1; k++) if (c < mids[k + 1]) return k + (c - mids[k]) / (mids[k + 1] - mids[k]);
+    return mids.length - 1;
+  };
+  const curve = (u, ys) => { const k = Math.min(ys.length - 2, Math.floor(u)), f = Math.min(1, u - k); return ys[k] + (ys[k + 1] - ys[k]) * f; };
+  const n = stops.length - 1, at = (u, ys) => curve(u / n * (ys.length - 1), ys);
+  const update = () => {
+    const u = getU(), sec = Math.round(at(u, [0, 30, 75, 120, 165, 300, 540]));
+    tT.textContent = `T+ 00:${pad(Math.floor(sec / 60))}:${pad(sec % 60)}`;
+    tAlt.textContent = at(u, [0, 0.4, 3, 12, 100, 250, 410]).toFixed(u < 2 ? 1 : 0);
+    tVel.textContent = at(u, [0, 0.09, 0.45, 1.2, 2.3, 5.6, 7.66]).toFixed(2);
+    fill.style.width = (u / n * 100).toFixed(2) + '%';
+    const near = Math.round(u);
+    dots.forEach((d, k) => { d.classList.toggle('done', k <= u + 0.001); d.classList.toggle('here', k === near); });
+  };
+  home.addEventListener('scroll', update, { passive: true });
+  addEventListener('keydown', onKey);
+  const stop = runFlight(home, sky, getU);
+  update();
+  homeCleanup = () => { stop(); removeEventListener('keydown', onKey); };
 }
+let homeCleanup = null;
 
-// what each discipline's band shows behind its name
+// what each discipline says on Home, and its name on the telemetry bar
 const BANDS = {
-  Aerodynamics: { scene: 'aero', line: 'Air bending round a wing, shocks standing off a wedge, flow you can paint into.' },
-  Propulsion: { scene: 'prop', line: 'Cycles, rockets, jets, rotors and the heat they have to shed, station by station.' },
-  Structures: { scene: 'struct', line: 'Beams, trusses and frames that bend where you push, and the materials that hold.' },
-  Flight: { scene: 'flight', line: 'From the atmosphere to orbit and back: flying, steering, launching, coming home.' },
-  Reference: { scene: 'ref', line: 'Every formula, solved for any of its variables and plotted against the rest.' },
+  Aerodynamics: { short: 'Aero', line: 'Air bending round a wing, shocks standing off a wedge, flow you can paint into.' },
+  Propulsion: { short: 'Propulsion', line: 'Cycles, rockets, jets, rotors and the heat they have to shed, station by station.' },
+  Structures: { short: 'Structures', line: 'Beams, trusses and frames that bend where you push, and the materials that hold.' },
+  Flight: { short: 'Flight', line: 'From the atmosphere to orbit and back: flying, steering, launching, coming home.' },
+  Reference: { short: 'Reference', line: 'Every formula, solved for any of its variables and plotted against the rest.' },
 };
-
-// The logo plane, large, climbing across the home-page hero: a flickering exhaust flame and
-// speed streaks rushing past make it look like it is flying (all CSS; still when reduced motion is on)
-const HERO_PLANE_SVG = `<svg viewBox="0 0 300 200">
-  <defs>
-    <linearGradient id="hero-plume" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="var(--hl)"/><stop offset="1" stop-color="var(--hl)" stop-opacity="0"/></linearGradient>
-    <linearGradient id="hero-core" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#ffe6df"/><stop offset=".5" stop-color="#ffa99c"/><stop offset="1" stop-color="#ff7a6b" stop-opacity="0"/></linearGradient>
-  </defs>
-  <g transform="translate(166 92) rotate(-34) scale(1.55) translate(-76 -19)">
-    <g class="hp-streaks">
-      <line x1="70" y1="-36" x2="96" y2="-36" style="animation-duration:1.6s;animation-delay:-0.0s"/>
-      <line x1="110" y1="-6" x2="144" y2="-6" style="animation-duration:1.3s;animation-delay:-0.5s"/>
-      <line x1="95" y1="56" x2="117" y2="56" style="animation-duration:1.8s;animation-delay:-1.1s"/>
-      <line x1="40" y1="-16" x2="58" y2="-16" style="animation-duration:1.5s;animation-delay:-0.8s"/>
-      <line x1="60" y1="68" x2="90" y2="68" style="animation-duration:1.4s;animation-delay:-0.25s"/>
-      <line x1="130" y1="36" x2="154" y2="36" style="animation-duration:1.7s;animation-delay:-1.4s"/>
-      <line x1="120" y1="-48" x2="140" y2="-48" style="animation-duration:1.9s;animation-delay:-0.6s"/>
-      <line x1="20" y1="12" x2="48" y2="12" style="animation-duration:1.5s;animation-delay:-1.7s"/>
-      <line x1="115" y1="80" x2="133" y2="80" style="animation-duration:1.6s;animation-delay:-0.95s"/>
-    </g>
-  </g>
-  <g class="hp-float">
-    <g transform="translate(166 92) rotate(-34) scale(1.55) translate(-76 -19)">
-      <path class="hp-plume" d="M14.4 22.6 L-58 23.9 L-58 25.3 L14.4 26.6 Z"/>
-      <path class="hp-core" d="M14.4 23.3 L-16 24.3 L-16 24.9 L14.4 25.9 Z"/>
-      <path class="far" d="M55.7 16.9 L34.6 3.4 L27.3 3.4 L23.3 18.8 Z"/>
-      <path d="M43.5 30.0 L38.0 34.4 L33.7 34.4 L32.8 29.5 Z"/>
-      <path d="M21.5 21.2 L14.4 22.3 L14.4 26.9 L21.5 27.5 Z"/>
-      <path class="far" d="M74 23.2 L18 25.6 L12 27.4 L16 27.6 L70 26 Z"/>
-      <path d="M134.0 23.1 L129.1 21.5 L122.4 19.9 L115.0 18.8 L107.1 18.0 L102.8 16.9 L95.5 16.5 L85.7 16.3 L78.3 15.8 L63.0 16.5 L51.4 16.9 L35.5 17.9 L23.3 19.4 L21.5 20.9 L21.5 27.6 L28.8 29.1 L45.3 30.0 L85.7 30.3 L88.1 29.1 L92.4 26.6 L106.5 26.0 L112.6 26.5 L118.7 26.5 L122.4 25.6 L129.7 24.4 Z"/>
-      <path class="wing-root" d="M84 23.4 L44 24.2"/>
-      <path d="M52.7 17.1 L31.2 3.0 L23.6 3.0 L19.9 19.7 Z"/>
-      <path class="glass" d="M107.1 18.0 L102.8 14.4 L97.9 12.5 L90.6 11.9 L83.2 12.7 L74.7 15.6 L78.3 15.8 L95.5 16.5 L102.8 16.9 Z"/>
-    </g>
-  </g>
-</svg>`;
 
 function renderPlanned(m) {
   view.append(h('div', { class: 'home' }, h('div', { class: 'home-inner' },
