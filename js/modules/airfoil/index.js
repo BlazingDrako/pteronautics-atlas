@@ -633,6 +633,9 @@ export const airfoilModule = {
             return { l: ui.hidden ? 0 : d.right - st.left, r: 0, b: st.bottom - sb.top };
           };
           new ResizeObserver(() => { a.stage.dirty = true; }).observe(a.stageWrap);
+          // the deck's --strip-h measures the Analyze strip, hidden here: measure this view's own strip, so the legend sits above it
+          const sStrip = a.stageWrap.querySelector('.fd-strip');
+          new ResizeObserver(() => a.stageWrap.style.setProperty('--strip-h', sStrip.offsetHeight + 'px')).observe(sStrip);
         }
       }
         saved = { controls: [...controls.childNodes], side: [...side.childNodes], title: el.title.textContent, sub: el.sub.textContent, status: el.status.el.dataset.state, statusText: el.status.el.textContent };

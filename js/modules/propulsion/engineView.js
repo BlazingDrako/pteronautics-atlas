@@ -15,7 +15,7 @@ function geometry(P) {
     return {
       ducts: [{ id: 'core', pts: core, st: [['0', 0], ['2', 0.12], ['3', 0.4], ['4', 0.56], ['5', 0.68], ...(ab ? [['7', 0.88]] : []), ['9', end]] }],
       comps: [{ k: 'comp', x0: 0.13, x1: 0.39, rows: 9 }, { k: 'burn', x0: 0.45, x1: 0.55 }, { k: 'turb', x0: 0.575, x1: 0.67, rows: 3 }, ...(ab ? [{ k: 'ab', x0: 0.8, x1: 0.88 }] : [])],
-      st: { '2': 0.12, '3': 0.4, '4': 0.56, '5': 0.68, '7': 0.88, '9': end }, rmax: 0.7,
+      st: { '2': 0.12, '3': 0.4, '4': 0.56, '5': 0.68, '7': 0.88, '9': end }, rmax: 0.7, LD: 5,
     };
   }
   if (T === 'turbofan') {
@@ -54,14 +54,14 @@ function geometry(P) {
     return { ducts: [{ id: 'core', pts: core, st: [['0', 0.14], ['2', 0.40], ['4', 0.76], ['9', 1.0]] }],
       comps: [{ k: 'spike', x0: 0, x1: 0.4 }, { k: 'holder', x0: 0.44, x1: 0.45 }, { k: 'burn', x0: 0.46, x1: 0.74 }],
       shocks: [[[0, 0], [0.14, 0.5]], [[0.08, 0.095], [0.14, 0.5]], [[0.31, 0.29], [0.31, 0.555]]],
-      st: { '2': 0.4, '4': 0.76, '9': 1.0 }, rmax: 0.7 };
+      st: { '2': 0.4, '4': 0.76, '9': 1.0 }, rmax: 0.7, LD: 5.5 };
   }
   // scramjet
   const core = [[0.30, 0.3, 0.45], [0.40, 0.3, 0.45], [0.68, 0.3, 0.52], [1.0, 0.08, 0.82]];
   return { ducts: [{ id: 'core', pts: core, st: [['3', 0.3], ['3', 0.40], ['4', 0.68], ['10', 1.0]] }],
     comps: [{ k: 'spike2', x0: 0, x1: 0.3 }, { k: 'inject', x0: 0.42, x1: 0.43 }, { k: 'burn', x0: 0.43, x1: 0.66, thin: true }],
     shocks: [[[0, 0], [0.3, 0.45]], [[0.15, 0.13], [0.3, 0.45]], [[0.3, 0.45], [0.36, 0.3]], [[0.36, 0.3], [0.42, 0.45]]],
-    st: { '3': 0.4, '4': 0.68, '10': 1.0 }, rmax: 0.9 };
+    st: { '3': 0.4, '4': 0.68, '10': 1.0 }, rmax: 0.9, LD: 6 };
 }
 
 const interp = (pts, x, k) => {
@@ -135,10 +135,10 @@ export class EngineView {
   frame() {
     const W = this.el.clientWidth, H = this.el.clientHeight, pad = 28, I = this.ins || {};
     const l = I.l || 0, r = I.r || 0, top = I.t || 0, bot = I.b || 0, Wf = Math.max(160, W - l - r), Hf = Math.max(140, H - top - bot);
-    // true-ish proportions: the engine is drawn about 2.2 times as long as its diameter, as large as fits, and centred;
-    // it never stretches to the width of the stage
-    const rmax = this.geo.rmax * 1.08, LD = 2.2;
-    const half = Math.max(30, Math.min(Hf / 2 - 30, (Wf - 2 * pad) / (2 * LD)));
+    // true-ish proportions: a turbofan is drawn about 2.2 times as long as its diameter, the slimmer turbojet, ramjet
+    // and scramjet longer and thinner (geo.LD); as large as fits, centred, and clear of the station markers above and below
+    const rmax = this.geo.rmax * 1.08, LD = this.geo.LD || 2.2;
+    const half = Math.max(30, Math.min(Hf / 2 - 52, (Wf - 2 * pad) / (2 * LD)));
     const Lpx = 2 * LD * half, x0 = l + (Wf - Lpx) / 2;
     const sx = x => x0 + (x + 0.03) / 1.09 * Lpx;
     const sc = half / rmax;
@@ -259,9 +259,9 @@ export class EngineView {
     this.stX = [];
     for (const [id, x] of Object.entries(geo.st)) {
       if (!this.byId[id]) continue;
-      const low = id === '19', X = sx(x), Y = low ? F.H - F.bot - 14 : F.top + 14, sel = this.selected === id;
+      const low = id === '19', X = sx(x), Y = low ? F.H - F.bot - 26 : F.top + 26, sel = this.selected === id;
       g.strokeStyle = sel ? cssVar('--hl') : cssVar('--text-3'); g.setLineDash(sel ? [] : [2, 3]); g.lineWidth = sel ? 1.6 : 1;
-      g.beginPath(); g.moveTo(X, low ? F.top + 30 : Y + 8); g.lineTo(X, low ? Y - 8 : F.H - F.bot - 30); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.moveTo(X, low ? F.top + 42 : Y + 8); g.lineTo(X, low ? Y - 8 : F.H - F.bot - 42); g.stroke(); g.setLineDash([]);
       const on = this.hover === id || sel, col = sel ? cssVar('--hl') : cssVar('--accent');
       g.fillStyle = on ? col : cssVar('--bg-elev'); g.strokeStyle = col; g.lineWidth = sel ? 2 : 1.3;
       g.beginPath(); g.arc(X, Y, sel ? 10.5 : 9, 0, 2 * Math.PI); g.fill(); g.stroke();

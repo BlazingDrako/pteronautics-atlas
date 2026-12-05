@@ -152,6 +152,8 @@
 /* the readouts: a short strip along the bottom; All numbers opens the rest */
 .fd-hero-strip { bottom: var(--s3); display: flex; justify-content: center; align-items: stretch; gap: var(--s2); pointer-events: none; }
 .fd-hero-strip > * { pointer-events: auto; }
+/* a full-screen view's save-image button sits just above the strip, not under its All numbers tile */
+.fd-hero .xp-view { bottom: max(var(--s2), var(--fill-b, 0px)); right: var(--s3); }
 .fd-hero-strip .metrics { flex: 0 1 920px; gap: var(--s2); grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); min-width: 0; }
 .fd-hero-strip:not(.all) .metrics { grid-template-columns: repeat(min(5, var(--n, 5)), minmax(0, 1fr)); }
 .fd-hero-strip:not(.all) .metric:nth-child(n+6) { display: none; }
