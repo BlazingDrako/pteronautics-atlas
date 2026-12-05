@@ -148,12 +148,16 @@ Atlas is moving to one design language shared with Pteronautics Hangar (the "fli
   (`OrbitView.onApsis`; the scale holds still while you drag). Launch & Reentry: `timeline()` in
   `js/modules/launch/common.js` scrubs every flight (event ticks; dragging pauses Play). Formula Library: each input's
   symbol is a scrub chip (drag sideways or arrow keys).
-- **Home** is one continuous flight, with no sidebar (`body.on-home`): a thin bar along the top (logo,
-  search ⌘K, theme, **Tools**, which opens a full-screen menu of every tool by discipline; Esc closes it), one canvas
+- **The bar along the top** (`G` in `js/app.js`; there is no sidebar): the logo (Home; the mark also flies the
+  flyby), **Search** (⌘K), the theme button (shift-click for the secret themes) and **Tools**, a panel dropping from
+  the button with every tool by discipline, the current one marked (Esc or a click outside closes it). In a tool the
+  logo is prepended to the tool's own title bar (`.fd-top`) and the cluster appended to it, so tools keep their full
+  height; a page without that shell gets a plain `.gb-bar`. The inventory reads the tool list from `#tools-menu`.
+- **Home** is one continuous flight (`body.on-home`): the same bar floats along the top, one canvas
   fixed behind the page that `runFlight` (`js/lib/homeScenes.js`) draws from the scroll position u (a runway at sunset:
   the roll, rotation and climb → wing → turbofan → beam → rocket climbing past the Kármán line → equations among the stars →
   orbit). Each stop is two screens of scrolling, shown one at a time: its words (fixed on screen, opacity set by
-  renderHome's `update`, which `runFlight` calls every frame with the eased scroll position) fade out before its scene leaves, there is a stretch of sky alone, then the next scene arrives
+  renderHome's `update`, which `runFlight` calls every frame with the scroll position) fade out before its scene leaves, there is a stretch of sky alone, then the next scene arrives
   and only then its words; tools are icon buttons (their description is the tooltip). Under a secret skin the sky takes its
   colours from the skin's tokens; otherwise Home forces dark. Discipline names come from `BANDS` in `js/app.js`;
   launch-webcast telemetry runs along the bottom (T+, altitude and speed climb with u; the stage dots jump to each stop). With reduced

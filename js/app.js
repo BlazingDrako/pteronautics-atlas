@@ -79,7 +79,6 @@ const modules = [
 ];
 
 const view = document.getElementById('view');
-const nav = document.getElementById('nav');
 let current = null;
 
 // The logo: a soaring pterodactyl seen from above, outlined over a faint wash of the accent,
@@ -96,31 +95,66 @@ function brandMark() {
   return el;
 }
 
-function buildNav() {
-  nav.replaceChildren();
-  nav.append(h('div', { class: 'brand' },
-    brandMark(),
-    h('div', {}, h('div', { class: 'brand-name' }, 'Pteronautics'), h('div', { class: 'brand-sub brand-product' }, 'Atlas'))));
-  const find = h('button', { class: 'nav-item nav-search', type: 'button', title: `Search modules, concepts and formulas (${searchShortcut()})` }, icon('search'), h('span', { class: 'nav-label' }, 'Search'), h('span', { class: 'kbd' }, searchShortcut()));
-  find.addEventListener('click', () => openSearch());
-  const home = h('a', { class: 'nav-item', href: '#/', 'data-id': 'home' }, icon('home'), h('span', { class: 'nav-label' }, 'Home'));
-  nav.append(find, home);
-  let group = null;
-  for (const m of modules) {
-    if (m.group !== group) { group = m.group; nav.append(h('div', { class: 'nav-group' }, group)); }
-    nav.append(h('a', { class: 'nav-item' + (m.status === 'planned' ? ' planned' : ''), href: '#/' + m.id, 'data-id': m.id, title: m.title + (m.status === 'planned' ? ' (coming soon)' : '') }, icon(m.icon), h('span', { class: 'nav-label' }, m.navTitle || m.title)));
-  }
-  const themeBtn = h('button', { class: 'nav-item', type: 'button' });
-  const paintTheme = () => { const dark = resolvedTheme() === 'dark'; themeBtn.replaceChildren(icon(dark ? 'sun' : 'moon'), h('span', { class: 'nav-label' }, dark ? 'Light theme' : 'Dark theme')); };
+// The bar along the top of every page (there is no sidebar): the logo (home), search, theme and the Tools menu, a
+// panel dropping from the Tools button with every tool by discipline. On Home the bar floats over the flight
+// (.hf-top); in a tool its pieces join the tool's own title bar (.fd-top), so the tool keeps its full height.
+const G = (() => {
+  const themeBtn = h('button', { class: 'gb-btn gb-icon', type: 'button' });
+  const paintTheme = () => {
+    const dark = resolvedTheme() === 'dark';
+    themeBtn.replaceChildren(icon(dark ? 'sun' : 'moon'));
+    themeBtn.title = (dark ? 'Light theme' : 'Dark theme') + ' (shift-click for more)';
+    themeBtn.setAttribute('aria-label', dark ? 'Light theme' : 'Dark theme');
+  };
   // shift-click opens the secret themes; a plain click leaves any secret theme and flips light/dark
   themeBtn.addEventListener('click', e => {
     if (e.shiftKey) { toggleSkinMenu(themeBtn, id => { setSkin(id); applyTheme(); paintTheme(); }); return; }
     if (currentSkin()) { setSkin(''); setTheme('light'); } else setTheme(resolvedTheme() === 'dark' ? 'light' : 'dark');
     paintTheme();
   });
-  paintTheme();
-  nav.append(h('div', { class: 'sidebar-foot' }, themeBtn, h('div', { class: 'sidebar-credit' }, 'Made by Andrew Aguiar')));
+  const searchBtn = h('button', { class: 'gb-btn gb-search', type: 'button', title: `Search modules, concepts and formulas (${searchShortcut()})` }, icon('search', 16), h('span', {}, 'Search'), h('span', { class: 'kbd' }, searchShortcut()));
+  searchBtn.addEventListener('click', () => openSearch());
+  const toolsBtn = h('button', { class: 'gb-btn gb-tools', id: 'tools-btn', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'tools-menu', 'aria-haspopup': 'true' }, h('span', {}, 'Tools'), icon('menu', 18));
+  const groups = [...new Set(modules.map(m => m.group))];
+  const menu = h('div', { class: 'gb-menu', id: 'tools-menu', role: 'dialog', 'aria-label': 'All tools', hidden: true },
+    h('div', { class: 'gb-menu-grid' }, ...groups.map((g, k) => h('section', { class: 'gb-menu-col' },
+      h('h3', {}, h('span', { class: 'gb-n' }, String(k + 1).padStart(2, '0')), g),
+      ...modules.filter(m => m.group === g).map(m => m.status === 'live'
+        ? h('a', { href: '#/' + m.id, 'data-id': m.id, title: m.title }, icon(m.icon, 18), h('span', {}, m.navTitle || m.title))
+        : h('span', { class: 'soon planned', 'data-id': m.id, title: m.title + ' (coming soon)' }, icon(m.icon, 18), h('span', {}, (m.navTitle || m.title) + ' · soon')))))),
+    h('div', { class: 'gb-menu-foot' }, h('a', { href: '#/', 'data-id': 'home' }, icon('home', 16), h('span', {}, 'Home')), h('span', { class: 'gb-credit' }, 'Made by Andrew Aguiar')));
+  document.body.append(menu);
+  const place = () => { const r = toolsBtn.getBoundingClientRect(); menu.style.top = r.bottom + 8 + 'px'; menu.style.right = Math.max(8, innerWidth - r.right) + 'px'; };
+  const outside = e => { if (!menu.contains(e.target) && !toolsBtn.contains(e.target)) setMenu(false); };
+  const esc = e => { if (e.key === 'Escape') { e.preventDefault(); setMenu(false, true); } };
+  function setMenu(open, refocus) {
+    if (open === !menu.hidden) return;
+    menu.hidden = !open; toolsBtn.setAttribute('aria-expanded', String(open));
+    if (open) { place(); addEventListener('pointerdown', outside, true); addEventListener('keydown', esc, true); addEventListener('resize', place); (menu.querySelector('a.active') || menu.querySelector('a'))?.focus(); }
+    else { removeEventListener('pointerdown', outside, true); removeEventListener('keydown', esc, true); removeEventListener('resize', place); if (refocus) toolsBtn.focus(); }
+  }
+  toolsBtn.addEventListener('click', () => setMenu(menu.hidden));
+  menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+  const cluster = h('div', { class: 'gb-cluster' }, searchBtn, themeBtn, toolsBtn);
+  const brand = () => h('a', { class: 'gb-brand', href: '#/', title: 'Pteronautics Atlas: Home' }, brandMark(), h('span', { class: 'gb-name' }, 'Pteronautics'), h('span', { class: 'gb-sub' }, 'Atlas'));
+  const markActive = id => { for (const a of menu.querySelectorAll('[data-id]')) { const on = a.dataset.id === id; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); } };
+  paintTheme(); addEventListener('themechange', paintTheme);
+  return { cluster, brand, setMenu, markActive };
+})();
+
+// a tool's title bar gets the logo at its left and search, theme and Tools at its right
+function attachBar() {
+  if (!current) return;
+  const top = view.querySelector('.fd-top');
+  if (top) {
+    if (!top.querySelector(':scope > .gb-brand')) top.prepend(G.brand());
+    if (G.cluster.parentNode !== top) top.append(G.cluster);
+    return;
+  }
+  // a page without the flight-deck shell (a planned tool) gets the bar on its own
+  if (!view.querySelector(':scope > .gb-bar')) view.prepend(h('header', { class: 'gb-bar' }, G.brand(), h('div', { class: 'grow' }), G.cluster));
 }
+new MutationObserver(attachBar).observe(view, { childList: true });
 
 function resolvedTheme() {
   if (currentSkin()) return 'dark'; // the secret themes are all drawn on top of dark mode
@@ -140,18 +174,18 @@ function applyTheme() {
 
 function route() {
   const id = (location.hash.replace(/^#\/?/, '') || 'home').split('?')[0];
-  for (const a of nav.querySelectorAll('.nav-item[data-id]')) a.classList.toggle('active', a.dataset.id === id);
+  G.setMenu(false); G.markActive(id);
   if (current && current.unmount) current.unmount();
   if (homeCleanup) { homeCleanup(); homeCleanup = null; }
   view.replaceChildren();
   const m = modules.find(m => m.id === id);
-  // Home has no sidebar: its own bar along the top and the TOOLS menu take its place
   document.body.classList.toggle('on-home', !m);
   if (!m) { current = null; renderHome(); return; }
   current = m;
   document.title = `${m.title} — Pteronautics Atlas`;
   if (m.status === 'live') m.mount(view);
   else renderPlanned(m);
+  attachBar();
 }
 
 function renderHome() {
@@ -170,39 +204,8 @@ function renderHome() {
     : h('div', { class: 'hf-tool soon', title: m.blurb }, h('span', { class: 'hf-tool-ic' }, icon(m.icon, 20)), h('span', { class: 'hf-tool-name' }, m.title), h('span', { class: 'tag' }, 'Soon'));
   const sec = (attrs, ...kids) => h('section', attrs, h('div', { class: 'hf-sec-in' }, ...kids));
 
-  // the bar along the top: the logo, search, theme and the TOOLS menu (the sidebar is hidden on Home)
-  const themeBtn = h('button', { class: 'hf-icon-btn', type: 'button' });
-  const paintTheme = () => { const dark = resolvedTheme() === 'dark'; themeBtn.replaceChildren(icon(dark ? 'sun' : 'moon')); themeBtn.title = (dark ? 'Light theme' : 'Dark theme') + ' for the tools (shift-click for more)'; themeBtn.setAttribute('aria-label', dark ? 'Light theme' : 'Dark theme'); };
-  themeBtn.addEventListener('click', e => {
-    if (e.shiftKey) { toggleSkinMenu(themeBtn, id => { setSkin(id); applyTheme(); paintTheme(); buildNav(); }); return; }
-    if (currentSkin()) { setSkin(''); setTheme('light'); } else setTheme(resolvedTheme() === 'dark' ? 'light' : 'dark');
-    paintTheme(); buildNav();
-  });
-  paintTheme();
-  const searchBtn = h('button', { class: 'hf-search', type: 'button', title: `Search modules, concepts and formulas (${searchShortcut()})` }, icon('search', 16), h('span', {}, 'Search'), h('span', { class: 'kbd' }, searchShortcut()));
-  searchBtn.addEventListener('click', () => openSearch());
-  const toolsBtn = h('button', { class: 'hf-tools-btn', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'hf-menu' }, h('span', {}, 'Tools'), icon('menu', 18));
-
-  // the TOOLS menu: every tool, by discipline, over the whole screen
-  const closeBtn = h('button', { class: 'hf-icon-btn', type: 'button', 'aria-label': 'Close the tools menu', title: 'Close (Esc)' }, icon('close'));
-  const menu = h('div', { class: 'hf-menu', id: 'hf-menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'All tools', hidden: true },
-    h('div', { class: 'hf-menu-head' }, h('span', { class: 'hf-menu-title' }, `All tools · ${live.length}`), closeBtn),
-    h('div', { class: 'hf-menu-grid' }, ...groups.map((g, k) => h('section', { class: 'hf-menu-col' },
-      h('h3', {}, h('span', { class: 'hf-n' }, pad(k + 1)), g),
-      ...modules.filter(m => m.group === g).map(m => m.status === 'live'
-        ? h('a', { href: '#/' + m.id }, icon(m.icon, 18), h('span', {}, m.title))
-        : h('span', { class: 'soon' }, icon(m.icon, 18), h('span', {}, m.title + ' · soon')))))));
-  const setMenu = open => {
-    menu.hidden = !open; toolsBtn.setAttribute('aria-expanded', String(open)); home.classList.toggle('menu-open', open);
-    if (open) menu.querySelector('a')?.focus(); else toolsBtn.focus();
-  };
-  toolsBtn.addEventListener('click', () => setMenu(menu.hidden));
-  closeBtn.addEventListener('click', () => setMenu(false));
-  menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
-  const onKey = e => { if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); setMenu(false); } };
-
-  const brand = h('a', { class: 'hf-brand', href: '#/', title: 'Pteronautics Atlas' }, brandMark(), h('span', { class: 'hf-brand-name' }, 'Pteronautics'), h('span', { class: 'hf-brand-sub' }, 'Atlas'));
-  const bar = h('header', { class: 'hf-top' }, brand, h('div', { class: 'grow' }), searchBtn, themeBtn, toolsBtn);
+  // the shared bar floats over the flight
+  const bar = h('header', { class: 'hf-top' }, G.brand(), h('div', { class: 'grow' }), G.cluster);
 
   // the stops of the flight: the hero, one per discipline, and orbit at the end
   const stops = [{ id: 'hf-0', label: 'Liftoff' }, ...groups.map((g, k) => ({ id: 'hf-' + (k + 1), label: (BANDS[g] || {}).short || g })), { id: 'hf-' + (groups.length + 1), label: 'Orbit' }];
@@ -225,7 +228,7 @@ function renderHome() {
     h('h2', {}, 'Nominal orbit.'),
     h('p', { class: 'hf-lede' }, 'Free, open source, and every tool runs in your browser.'),
     h('div', { class: 'hf-actions' },
-      (() => { const b = h('button', { class: 'hf-cta primary', type: 'button' }, 'All tools', icon('menu', 16)); b.addEventListener('click', () => setMenu(true)); return b; })(),
+      (() => { const b = h('button', { class: 'hf-cta primary', type: 'button' }, 'All tools', icon('menu', 16)); b.addEventListener('click', e => { e.stopPropagation(); G.setMenu(true); }); return b; })(),
       (() => { const b = h('button', { class: 'hf-cta', type: 'button' }, 'Back to liftoff'); b.addEventListener('click', () => go('#hf-0')); return b; })()),
     h('footer', { class: 'home-credit' }, 'Made by Andrew Aguiar'));
 
@@ -241,7 +244,7 @@ function renderHome() {
 
   const sky = h('canvas', { class: 'hf-sky', 'aria-hidden': 'true' });
   const home = h('div', { class: 'home hf' }, sky, bar,
-    h('main', { class: 'hf-flight' }, hero, ...groups.map(band), orbit), telem, menu);
+    h('main', { class: 'hf-flight' }, hero, ...groups.map(band), orbit), telem);
   view.append(home);
 
   // u: which stop is in the middle of the screen, as a continuous number (1.5 = halfway from the first discipline to the second)
@@ -274,14 +277,13 @@ function renderHome() {
   };
   // tabbing to a link of a stop that is not on screen flies there first
   home.addEventListener('focusin', e => { const s = e.target.closest('.hf-sec'); if (s && s.firstElementChild.classList.contains('off')) go('#' + s.id); });
-  addEventListener('keydown', onKey);
   // Home is always dark, except under a secret skin, which brings its own colours
   const syncSkin = () => { if (currentSkin()) delete home.dataset.theme; else home.dataset.theme = 'dark'; };
   syncSkin(); addEventListener('themechange', syncSkin);
-  // runFlight eases the scroll position and calls update with it every frame, so words, telemetry and picture move together
+  // runFlight calls update with the scroll position every frame, so words, telemetry and picture move together
   const stop = runFlight(home, sky, getU, update);
   update(getU());
-  homeCleanup = () => { stop(); removeEventListener('keydown', onKey); removeEventListener('themechange', syncSkin); };
+  homeCleanup = () => { stop(); removeEventListener('themechange', syncSkin); };
 }
 let homeCleanup = null;
 
@@ -306,7 +308,6 @@ try { const t = localStorage.getItem('pteronautics-theme'); if (t) document.docu
 loadSkin();
 document.documentElement.dataset.resolvedTheme = resolvedTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { document.documentElement.dataset.resolvedTheme = resolvedTheme(); dispatchEvent(new Event('themechange')); });
-buildNav();
 initEggs();
 document.body.append(h('footer', { class: 'made-by' }, 'Made by Andrew Aguiar'));
 addEventListener('hashchange', route);

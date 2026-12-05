@@ -119,7 +119,8 @@ export function captureView(box, scale = 2) {
 
 const isView = c => {
   const box = c.parentElement;
-  if (!box || box.__plot || box.closest('.legend, .layers, .card-preview') || box.dataset.xp) return null;
+  // not a view: plot internals, legends, and Home's background flight (.hf)
+  if (!box || box.__plot || box.closest('.legend, .layers, .card-preview, .hf') || box.dataset.xp) return null;
   return box;
 };
 

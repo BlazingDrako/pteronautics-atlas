@@ -8,8 +8,7 @@
 //
 //   const stop = runFlight(homeEl, canvas, () => u, u => …);
 //
-// The scroll position is eased (a mouse wheel moves it in steps), and the eased value is handed to onFrame each
-// frame, so the page's words and telemetry move in step with the picture.
+// The scroll position is handed to onFrame each frame, so the page's words and telemetry move in step with the picture.
 import { cssVar } from './ui.js';
 
 // the scene for each stop of the flight, in scroll order (the takeoff is part of the ground, drawn with the sky)
@@ -46,12 +45,10 @@ export function runFlight(root, cv, getU, onFrame) {
     return C;
   };
   let C = colors();
-  let su = getU(), lastT = null;
+  let su = getU();
   function paint(t) {
     const target = getU();
-    if (still || lastT == null) su = target;
-    else { const dt = Math.min(0.1, Math.max(0, t - lastT)); su += (target - su) * (1 - Math.exp(-dt * 6)); if (Math.abs(target - su) < 1e-4) su = target; }
-    lastT = t;
+    su = target;
     if (onFrame) onFrame(su);
     if (!W || !H) return;
     const u = su;

@@ -52,7 +52,7 @@ The same folder can be hosted as-is on any static web host (for example GitHub P
 
 ## Using it
 
-- **Search:** press **⌘K** (Ctrl+K on Windows), **/**, or **Search** in the sidebar to find any module, tab, concept
+- **Search:** press **⌘K** (Ctrl+K on Windows), **/**, or **Search** in the bar along the top to find any module, tab, concept
   note, formula, flow scene or vehicle. Opening a concept unfolds the note and scrolls to it.
 - **Your settings are remembered** in this browser. The icon buttons at the top right of each module:
   **Copy link** (a link that opens the module with your settings; nothing is uploaded), **Save / Open** (a `.json`

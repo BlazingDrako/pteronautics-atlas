@@ -170,11 +170,12 @@ export async function inventory(frame, { only = null, log = () => { } } = {}) {
     // every tool is listed from its defaults, not from whatever this browser last saved
     localStorage.clear();
     await go('#/');
-    const nav = doc.querySelector('#nav');
-    const app = await scan(nav, doc);
+    // the app's own controls: the bar along the top (search, theme, Tools) and the Tools menu, which lists every tool
+    const nav = doc.querySelector('#tools-menu');
+    const app = [...await scan(nav, doc), ...await scan(doc.querySelector('.gb-cluster'), doc)];
     const home = await scan(doc.querySelector('#view'), doc);
     out.app = Object.fromEntries([...app, ...home].sort());
-    const tools = [...nav.querySelectorAll('.nav-item[data-id]')].filter(a => !a.classList.contains('planned') && a.dataset.id !== 'home')
+    const tools = [...nav.querySelectorAll('[data-id]')].filter(a => !a.classList.contains('planned') && a.dataset.id !== 'home')
       .map(a => ({ id: a.dataset.id, title: textOf(a) }));
     for (const t of tools) {
       if (only && !only.includes(t.id)) continue;
