@@ -102,6 +102,34 @@ export function player(button, { label = 'Play', onToggle } = {}) {
   };
 }
 
+// A timeline under a flight picture: a track you drag (or click, or step with the arrow keys) to scrub through the
+// flight, with a tick at each event. Dragging pauses the player; Play carries on from where you let go.
+//   const tl = timeline({ onScrub: f => { frac = f; draw(); } });   tl.set(frac) in draw(); tl.setEvents([{ f, label }])
+export function timeline({ onScrub, label = 'Flight time' }) {
+  const fill = h('div', { class: 'lr-tl-fill' }), head = h('div', { class: 'lr-tl-head' }), marks = h('div', { class: 'lr-tl-marks' });
+  const el = h('div', { class: 'lr-tl', role: 'slider', tabindex: '0', 'aria-label': label, 'aria-valuemin': '0', 'aria-valuemax': '100', title: 'Drag to scrub through the flight' },
+    h('div', { class: 'lr-tl-track' }, fill, marks, head));
+  let f = 0, drag = false;
+  const show = () => { const p = (f * 100).toFixed(2) + '%'; fill.style.width = p; head.style.left = p; el.setAttribute('aria-valuenow', String(Math.round(f * 100))); };
+  const at = e => { const r = el.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+  const go = x => { f = x; show(); onScrub(f); };
+  el.addEventListener('pointerdown', e => { drag = true; try { el.setPointerCapture(e.pointerId); } catch { } el.classList.add('on'); go(at(e)); e.preventDefault(); });
+  el.addEventListener('pointermove', e => { if (drag) go(at(e)); });
+  const end = () => { drag = false; el.classList.remove('on'); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('keydown', e => {
+    const d = { ArrowRight: 0.01, ArrowLeft: -0.01, PageUp: 0.1, PageDown: -0.1, Home: -1, End: 1 }[e.key];
+    if (d === undefined) return;
+    e.preventDefault(); go(Math.min(1, Math.max(0, f + d)));
+  });
+  show();
+  return {
+    el,
+    set(x) { if (!drag) { f = Math.min(1, Math.max(0, x)); show(); } },
+    setEvents(list) { marks.replaceChildren(...list.filter(m => m.f >= 0 && m.f <= 1).map(m => h('span', { style: { left: (m.f * 100).toFixed(2) + '%' }, title: m.label }))); },
+  };
+}
+
 // Waterfall of a Δv budget: rows {label, v (m/s, signed), kind: 'total'|'loss'|'gain'|'result', tip}
 export function waterfall(el, rows, scale) {
   const max = scale || Math.max(...rows.map(r => Math.abs(r.v)));

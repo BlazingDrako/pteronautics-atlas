@@ -5,7 +5,7 @@ import { Plot } from '../../lib/plot.js';
 import * as X from '../../solvers/launch.js';
 import { bound, boundSelect, boundToggle, metricsGrid, insightsList, card, put, canvasBox } from '../propulsion/common.js';
 import { table } from '../../lib/tabbed.js';
-import { player, idxAt, fmtT } from './common.js';
+import { player, timeline, idxAt, fmtT } from './common.js';
 
 const CH_COL = ['--upper', '--good', '--turb'];
 const fromPreset = p => ({ veh: p.id, m: p.m, wind: 0, retro: !!p.retro, ch: p.chutes.map(c => ({ at: c.at, atMach: c.atMach, D0: +c.D0.toFixed(1), n: c.n })) });
@@ -17,8 +17,9 @@ export function descentTab({ keep = o => o } = {}) {
   const view = canvasBox('cf-chart', '320px');
   const play = h('button', { class: 'btn sm', type: 'button' });
   const readout = h('div', { class: 'hint', style: { fontFamily: 'var(--mono)', margin: '6px 0 0', overflowWrap: 'anywhere' } });
+  const tl = timeline({ onScrub: f => { pl.playing = false; frac = f; hold = 0; draw(); } });
   const vCard = card('Coming down', 'The capsule against an altitude scale, with its canopies drawn to their current drag area. Reefed canopies open in stages; the opening shock is when an inflating canopy meets air still rushing past at speed.');
-  vCard.append(h('div', { class: 'row', style: { gap: '8px', marginBottom: '6px' } }, play), view.el, readout);
+  vCard.append(h('div', { class: 'row', style: { gap: '8px', marginBottom: '6px' } }, play), view.el, tl.el, readout);
   const vhCard = card('Descent rate against altitude', 'The vehicle settles onto the terminal velocity of each configuration, √(2mg/ρC_DS), which falls as the air thickens near the ground. The dashed curves are those terminal speeds.');
   const vh = new Plot(vhCard, { xlabel: 'descent rate (m/s)', ylabel: 'altitude (km)', xname: 'v', yname: 'h', logx: true, xfmt: v => v.toFixed(1) + ' m/s', yfmt: v => v.toFixed(2) + ' km', legendPos: 'above' });
   const nCard = card('Loads', 'Sensed deceleration in g. Each spike is a canopy opening; reefing splits one large spike into two smaller ones.');
@@ -93,6 +94,7 @@ export function descentTab({ keep = o => o } = {}) {
     if (S.wind) I.push({ type: 'i', t: 'Drift', d: `Under the mains the capsule moves with the air, drifting ${(Math.abs(R.touch.x) / 1000).toFixed(2)} km and landing with a ${Math.abs(R.touch.vh).toFixed(1)} m/s sideways speed. Soyuz lands on the steppe and can roll over in wind; capsules that land in water care less.` });
     insightsList(insEl, I);
     frac = 0; hold = 0;
+    tl.setEvents(R.events.map(e => ({ f: e.t / R.touch.t, label: `${fmtT(e.t)} · ${e.label}` })));
     draw();
   }
 
@@ -134,6 +136,7 @@ export function descentTab({ keep = o => o } = {}) {
       if (S.wind) { const d = Math.sign(S.wind), x = W - 70, y = top + 6; g.strokeStyle = c('--upper'); g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 18 * d, y); g.lineTo(x + 18 * d, y); g.lineTo(x + 12 * d, y - 4); g.moveTo(x + 18 * d, y); g.lineTo(x + 12 * d, y + 4); g.stroke(); g.fillStyle = c('--text-3'); g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(`wind ${Math.abs(S.wind)} m/s`, x, y + 6); }
     });
     readout.textContent = `t ${fmtT(tNow)} · h ${R.h[i] >= 1000 ? (R.h[i] / 1000).toFixed(2) + ' km' : R.h[i].toFixed(0) + ' m'} · descent ${R.vz[i].toFixed(1)} m/s · ${R.n[i].toFixed(2)} g`;
+    tl.set(frac);
     for (const [pl, x, y] of [[vh, Math.max(0.3, R.vz[i]), R.h[i] / 1000], [np, T[i], R.n[i]], [hp, T[i], R.h[i] / 1000]]) { const s = pl.data.series[pl.data.series.length - 1]; if (s && s.noLegend) { s.x = [x]; s.y = [y]; pl.draw(); } }
   }
 

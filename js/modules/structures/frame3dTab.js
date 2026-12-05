@@ -284,7 +284,7 @@ export function frame3dTab() {
     if (v === 'defl' || v === 'modes') e.append(checkField('Animate', ui.animate, x => { ui.animate = x; viewer.draw(); }));
     if (v === 'modes' || v === 'buckling') {
       const r = v === 'modes' ? res.modal : res.buckling;
-      if (r?.ok && r.modes.length) e.append(select(r.modes.map((m, k) => ({ value: k, label: v === 'modes' ? `Mode ${k + 1} — ${fmtNum(m.f, 4)} Hz` : `Mode ${k + 1} — λ = ${fmtNum(m.lambda, 4)}` })), Math.min(ui.mode, r.modes.length - 1), x => { ui.mode = +x; viewer.draw(); }, { class: 'select st-sel-sm' }));
+      if (r?.ok && r.modes.length) e.append(select(r.modes.map((m, k) => ({ value: k, label: v === 'modes' ? `Mode ${k + 1} — ${fmtNum(m.f, 4)} Hz` : `Mode ${k + 1} — λ = ${fmtNum(m.lambda, 4)}` })), Math.min(ui.mode, r.modes.length - 1), x => { ui.mode = +x; viewer.draw(); }, { class: 'select st-sel-sm', 'aria-label': v === 'modes' ? 'Mode shape' : 'Buckling mode' }));
       else e.append(h('span', { class: 'hint', style: { margin: 0 } }, !res.static?.ok ? 'Needs a stable structure' : r?.none ? 'Nothing is in compression' : r ? 'No modes found' : 'Computing…'));
     }
   }

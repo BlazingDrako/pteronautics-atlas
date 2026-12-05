@@ -303,6 +303,13 @@ export const airfoilModule = {
       if (final) solveNow(); else schedule();
     };
     flow.getAlpha = () => S.oper.alpha;
+    // grab the trailing edge to deflect the flap about its hinge (same range as the Flap deflection slider)
+    flow.onFlap = (e, final) => {
+      e = Math.round(Math.min(30, Math.max(-15, e)) * 2) / 2;
+      if (e !== S.geom.flap.eta) { S.geom = { ...S.geom, flap: { ...S.geom.flap, eta: e } }; flapE.set(e); }
+      if (final) solveNow(); else schedule();
+    };
+    flow.getFlap = () => S.geom.flap;
 
     // plots
     const plots = h('div', { class: 'plots' });

@@ -4,7 +4,7 @@ import { h, section, cssVar } from '../../lib/ui.js';
 import { Plot } from '../../lib/plot.js';
 import * as X from '../../solvers/launch.js';
 import { bound, boundSeg, boundSelect, boundToggle, metricsGrid, insightsList, card, put, canvasBox } from '../propulsion/common.js';
-import { drawArc, player, idxAt, fmtT, km, Wcm2 } from './common.js';
+import { drawArc, player, timeline, idxAt, fmtT, km, Wcm2 } from './common.js';
 
 const EXP = { earth: { rho0: 1.225, H: 7200 }, mars: { rho0: X.MARS.rho0, H: X.MARS.H } };
 export const presetOf = id => X.ENTRY_VEHICLES.find(v => v.id === id) || X.ENTRY_VEHICLES[0];
@@ -32,8 +32,9 @@ export function entryTab({ keep = o => o } = {}) {
   const view = canvasBox('cf-chart', '300px');
   const play = h('button', { class: 'btn sm', type: 'button' });
   const readout = h('div', { class: 'hint', style: { fontFamily: 'var(--mono)', margin: '6px 0 0', overflowWrap: 'anywhere' } });
+  const tl = timeline({ onScrub: f => { pl.playing = false; frac = f; hold = 0; draw(); } });
   const vCard = card('The entry', 'The path from the entry interface down through the atmosphere. The glow grows with the heat flux at the nose. Capsules cover 2000–4000 km of ground; the Shuttle, flying with L/D near 1, glided across most of the Pacific.');
-  vCard.append(h('div', { class: 'row', style: { gap: '8px', marginBottom: '6px' } }, play), view.el, readout);
+  vCard.append(h('div', { class: 'row', style: { gap: '8px', marginBottom: '6px' } }, play), view.el, tl.el, readout);
   const hvCard = card('Altitude against speed', 'The vehicle loses almost no speed until it reaches the denser air below about 80 km, then sheds most of it within a few scale heights. The dashed curve is Allen and Eggers\' ballistic solution, V = V_E exp[−ρH/(2β sin γ)], for a straight-line path with no lift or gravity.');
   const hv = new Plot(hvCard, { xlabel: 'speed (km/s)', ylabel: 'altitude (km)', xname: 'V', yname: 'h', xfmt: v => v.toFixed(2) + ' km/s', yfmt: v => v.toFixed(1) + ' km', legendPos: 'above' });
   const nCard = card('Deceleration', 'Total aerodynamic load (drag and lift) in Earth g. For a ballistic entry the peak, V_E² sin γ/(2eHg), depends only on entry speed and angle; lift spreads the slowing over a longer time and lowers the peak.');
@@ -118,6 +119,7 @@ export function entryTab({ keep = o => o } = {}) {
     I.push({ type: 'i', t: 'Why blunt?', d: `Heating goes as 1/√R_n. Allen and Eggers' insight was that a blunt body stands a strong bow shock off its face, so most of the kinetic energy heats the air that flows around the vehicle rather than the vehicle itself. A pointed nose of 3 cm radius here would see ${Wcm2(R.peak.q * Math.sqrt(S.Rn / 0.03))}.` });
     insightsList(insEl, I);
     frac = 0; hold = 0;
+    { const tot = R.qc.map((q, j) => q + R.qr[j]), imax = a => a.indexOf(Math.max(...a)); tl.setEvents([{ f: R.t[imax(R.n)] / R.duration, label: 'peak deceleration' }, { f: R.t[imax(tot)] / R.duration, label: 'peak heating' }]); }
     draw();
   }
 
@@ -131,6 +133,7 @@ export function entryTab({ keep = o => o } = {}) {
         glyph: (g, x, y, ang) => capsuleGlyph(g, x, y, ang, (R.qc[i] + R.qr[i]) / qpk, presetOf(S.veh).id === 'shuttle') });
     });
     readout.textContent = `t ${fmtT(tNow)} · h ${km(R.h[i])} km · V ${(R.V[i] / 1000).toFixed(3)} km/s · Mach ${R.mach[i].toFixed(1)} · ${R.n[i].toFixed(2)} g · ${Wcm2(R.qc[i] + R.qr[i])}`;
+    tl.set(frac);
     const a = hv.data.series[3]; if (a) { a.x = [R.V[i] / 1000]; a.y = [R.h[i] / 1000]; hv.draw(); }
     const b = np.data.series[1]; if (b) { b.x = [T[i]]; b.y = [R.n[i]]; np.draw(); }
   }

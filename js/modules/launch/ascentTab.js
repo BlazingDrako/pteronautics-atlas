@@ -5,7 +5,7 @@ import { Plot } from '../../lib/plot.js';
 import * as X from '../../solvers/launch.js';
 import { bound, boundSeg, boundSelect, boundToggle, metricsGrid, insightsList, card, put, canvasBox } from '../propulsion/common.js';
 import { table } from '../../lib/tabbed.js';
-import { drawArc, player, waterfall, idxAt, fmtT, km } from './common.js';
+import { drawArc, player, waterfall, idxAt, fmtT, km, timeline } from './common.js';
 
 const STAGE_COL = ['--hl', '--upper', '--turb', '--wake'];
 
@@ -17,8 +17,9 @@ export function ascentTab({ keep = o => o } = {}) {
   const view = canvasBox('cf-chart', '300px');
   const play = h('button', { class: 'btn sm', type: 'button' });
   const readout = h('div', { class: 'hint', style: { fontFamily: 'var(--mono)', margin: '6px 0 0', overflowWrap: 'anywhere' } });
+  const tl = timeline({ onScrub: f => { pl.playing = false; frac = f; hold = 0; draw(); } });
   const vCard = card('The flight', 'The trajectory over the curved Earth, with heights exaggerated three times unless you choose to scale. Each stage has its own color; the shading is the atmosphere up to 100 km. The rocket climbs almost straight up, tips over, and spends most of its burn accelerating sideways: orbit is about speed, not height.');
-  vCard.append(h('div', { class: 'row', style: { gap: '8px', marginBottom: '6px', flexWrap: 'wrap' } }, play), view.el, readout);
+  vCard.append(h('div', { class: 'row', style: { gap: '8px', marginBottom: '6px', flexWrap: 'wrap' } }, play), view.el, tl.el, readout);
   const spCard = card('Speed', 'Inertial speed (what orbit needs, about 7.8 km/s in low orbit) and speed relative to the air. They start 0.4 km/s apart at Cape Canaveral: the ground is already moving east with Earth\'s rotation.');
   const sp = new Plot(spCard, { xlabel: 'time (s)', ylabel: 'speed (km/s)', xname: 't', yname: 'v', xfmt: v => v.toFixed(0) + ' s', yfmt: v => v.toFixed(3) + ' km/s', legendPos: 'above' });
   const alCard = card('Altitude', 'Height above the surface. Upper-stage guidance arrives at the target height with zero climb rate just as the orbit\'s energy reaches the target.');
@@ -139,6 +140,7 @@ export function ascentTab({ keep = o => o } = {}) {
     if (S.qOn) I.push({ type: 'i', t: 'Throttling through max-Q', d: 'Holding q down lowers aerodynamic loads, so the structure can be lighter, at the price of a little more gravity loss.' });
     insightsList(insEl, I);
     frac = 0; hold = 0;
+    tl.setEvents(R.events.map(e => ({ f: idxAt(R.t, e.t) / (R.t.length - 1), label: `${fmtT(e.t)} · ${e.label}` })));
     draw();
   }
 
@@ -167,6 +169,7 @@ export function ascentTab({ keep = o => o } = {}) {
     });
     const st = R.stage[i];
     if (!busy) readout.textContent = `t ${fmtT(tNow)} · h ${km(R.h[i])} km · v ${(R.v[i] / 1000).toFixed(3)} km/s · Mach ${R.mach[i] < 30 ? R.mach[i].toFixed(1) : '—'} · q ${(R.q[i] / 1000).toFixed(1)} kPa · ${R.acc[i].toFixed(2)} g · ${st >= 0 ? veh().stages[st].name.split(' (')[0] : 'coasting'}`;
+    tl.set(frac);
     for (const [pl, y] of [[sp, R.v[i] / 1000], [al, R.h[i] / 1000]]) { const cur = pl.data.series[2] || pl.data.series[1]; if (cur && cur.noLegend) { cur.x = [T[i]]; cur.y = [y]; pl.draw(); } }
   }
 

@@ -6,7 +6,7 @@ import { Plot } from '../../lib/plot.js';
 import * as X from '../../solvers/launch.js';
 import { bound, boundSelect, boundToggle, metricsGrid, insightsList, card, put, canvasBox, heat, rgb } from '../propulsion/common.js';
 import { presetOf, entryState } from './entryTab.js';
-import { player, fmtT, Wcm2 } from './common.js';
+import { player, timeline, fmtT, Wcm2 } from './common.js';
 
 const DEFAULT_MAT = { apollo: 'avcoat', orion: 'avcoat', soyuz: 'avcoat', shuttle: 'tile', stardust: 'pica', rv: 'cp', msl: 'pica', pathfinder: 'sla' };
 
@@ -17,8 +17,9 @@ export function shieldTab({ keep = o => o } = {}) {
   const view = canvasBox('cf-chart', '210px');
   const play = h('button', { class: 'btn sm', type: 'button' });
   const readout = h('div', { class: 'hint', style: { fontFamily: 'var(--mono)', margin: '6px 0 0', overflowWrap: 'anywhere' } });
+  const tl = timeline({ onScrub: f => { pl.playing = false; frac = f; hold = 0; draw(); } });
   const vCard = card('Through the heat shield', 'A slice through the shield at the stagnation point, outer surface on the left, the bonded structure on the right, colored by temperature. The dashed outline is the original surface: the shield recedes as it ablates. Heat keeps soaking inward after the heating stops, so the structure is hottest well after landing.');
-  vCard.append(h('div', { class: 'row', style: { gap: '8px', marginBottom: '6px' } }, play), view.el, readout);
+  vCard.append(h('div', { class: 'row', style: { gap: '8px', marginBottom: '6px' } }, play), view.el, tl.el, readout);
   const pCard = card('Temperature through the thickness', 'The profile at the moment shown above. The surface sits at the ablation temperature while the shield recedes; a few millimeters in, the material is still close to its starting temperature: a good ablator is a poor conductor.');
   const pp = new Plot(pCard, { xlabel: 'depth from the original surface (mm)', ylabel: 'temperature (K)', xname: 'depth', yname: 'T', xfmt: v => v.toFixed(1) + ' mm', yfmt: v => v.toFixed(0) + ' K', legendPos: 'above' });
   const tCard = card('Surface and bondline temperatures', 'The surface follows the heating within seconds; the bondline (where the shield is glued to the structure) lags by minutes. The limit is set by the adhesive and the structure, about 450–560 K for aluminum and composites.');
@@ -95,6 +96,7 @@ export function shieldTab({ keep = o => o } = {}) {
     I.push({ type: 'w', t: 'A simplified ablator', d: 'Real ablators char, pyrolyze and blow gas into the boundary layer, which cuts the convective heating; their properties change with temperature. Here all of that is lumped into a fixed ablation temperature and an effective heat of ablation, so treat the thickness as a first estimate.' });
     insightsList(insEl, I);
     frac = 0; hold = 0;
+    tl.setEvents([{ f: Rr.tEntry / Rr.t[Rr.t.length - 1], label: 'end of the entry' }]);
     draw();
   }
 
@@ -139,6 +141,7 @@ export function shieldTab({ keep = o => o } = {}) {
       vbands: P.L < L0 ? [{ x0: 0, x1: (L0 - P.L) * 1000, color: c('--accent-soft') }] : [] });
     const cur = tp.data.series[2]; if (cur) { cur.x = [P.t]; cur.y = [P.T[N]]; tp.draw(); }
     readout.textContent = `t ${fmtT(P.t)}${P.t > Rr.tEntry ? ' (after the entry)' : ''} · surface ${P.T[0].toFixed(0)} K · bondline ${P.T[N].toFixed(0)} K · thickness ${(P.L * 1000).toFixed(2)} mm`;
+    tl.set(frac);
   }
 
   const pl = player(play, { label: 'Play' });

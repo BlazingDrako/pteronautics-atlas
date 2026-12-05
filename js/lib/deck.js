@@ -10,10 +10,18 @@
 //   D.tabs                   — the view bar: append the tool's view buttons, then call D.finishTabs()
 //   D.bind(sess)             — after session(): adds the toolbar and remembers the dock state
 //   D.inConcepts()           — true while the Concepts view is open (tools skip their own URL update then)
+//
+// The full-screen stage: like Airfoil Lab's Analyze, a view whose main picture is a scene (a flow field, a 3-D wing or
+// orbit, an engine cut-away, a structure) shows it edge to edge under the top bar, with the inputs floating over its
+// left edge as glass (Pin puts them back in a column), the scene's own title and toggles as a glass bar along the
+// top, and the view's readouts as a short strip along the bottom (All numbers opens the rest). Charts and diagrams
+// stay as ordinary cards: only renderers that can keep their picture clear of what floats over them opt in, by
+// setting data-fill on their element and giving it __setInsets({ l, t, r, b }) (css px). The wrapper is built inside
+// the view's own content, so a tool that keeps a view and shows it again gets it back as it was.
 import { h } from './ui.js';
 import { tile } from './kit.js';
 
-export function toolShell(root, { title, sub = '', concepts = [], chapters = null, cls = '', extra = null, controls = null, dockTitle = 'Inputs' }) {
+export function toolShell(root, { title, sub = '', concepts = [], chapters = null, cls = '', extra = null, controls = null, dockTitle = 'Inputs', stage = true }) {
   controls = controls || h('aside', { class: 'af-controls cf-controls' });
   chapters = chapters || [{ title: 'Concepts', sub: `Every concept card in ${title}`, list: concepts }];
   const nConcepts = chapters.reduce((n, c) => n + c.list.length, 0);
@@ -22,9 +30,10 @@ export function toolShell(root, { title, sub = '', concepts = [], chapters = nul
   const top = h('header', { class: 'fd-top' },
     h('div', { class: 'fd-id' }, h('h2', { class: 'af-title' }, title), h('div', { class: 'af-sub' }, sub)), extra);
 
-  let ui = { hidden: false };
+  let ui = { hidden: false, pinned: false };
   const hide = tile({ label: 'Hide', key: 'i', title: 'Hide or show the inputs', onClick: () => { ui.hidden = !ui.hidden; place(); } });
-  const dock = h('aside', { class: 'fd-dock', 'aria-label': 'Inputs' }, h('div', { class: 'fd-dock-head' }, h('h3', {}, dockTitle), hide.el), controls);
+  const pin = tile({ label: 'Pin', pressed: false, title: 'Pin the inputs beside the picture, or let them float over it', onClick: on => { ui.pinned = on; place(); } });
+  const dock = h('aside', { class: 'fd-dock', 'aria-label': 'Inputs' }, h('div', { class: 'fd-dock-head' }, h('h3', {}, dockTitle), pin.el, hide.el), controls);
 
   const conceptsView = h('div', { class: 'fd-concepts', hidden: true },
     ...chapters.filter(c => c.list.length).map(c => h('section', { class: 'fd-chapter' }, h('h2', {}, c.title), c.sub ? h('p', {}, c.sub) : null,
@@ -35,17 +44,79 @@ export function toolShell(root, { title, sub = '', concepts = [], chapters = nul
   root.append(deck);
   new ResizeObserver(() => deck.style.setProperty('--fd-top-h', top.offsetHeight + 'px')).observe(top);
 
+  // ---- the full-screen stage around the current view's scene ----
+  const sized = el => { const r = el.getBoundingClientRect(); return r.width > 160 && r.height > 100; };
+  const childOf = (top, el) => { while (el && el.parentElement !== top) el = el.parentElement; return el; };
+  const noScene = new WeakMap();
+  function currentWrap() {
+    if (!stage || inConcepts) return null;
+    const top = body.childElementCount === 1 ? body.firstElementChild : body;
+    if (!top) return null;
+    let w = top.querySelector(':scope > .fd-hero');
+    if (w) return w;
+    // views with no scene are looked at again at most twice a second (live readouts change the page all the time)
+    const now = performance.now();
+    if (noScene.get(top) > now - 500) return null;
+    const scene = [...top.querySelectorAll('[data-fill]')].find(sized);
+    if (!scene) { noScene.set(top, now); return null; }
+    const card = scene.closest('.plot-card, .card, .panel');
+    const inCard = card && top.contains(card) ? card : null;
+    // the readout row, if the view has one ahead of its scene
+    const m = [...top.querySelectorAll('.metrics')].find(x => !x.closest('.plot-card, .card, .panel, .fd-dock') && (x.compareDocumentPosition(scene) & Node.DOCUMENT_POSITION_FOLLOWING));
+    const anchor = childOf(top, m || inCard || scene);
+    const vis = h('div', { class: 'fd-hero-vis' }), head = h('div', { class: 'fd-hero-head' });
+    const allTile = tile({ label: 'All numbers', key: 'n', title: 'Show every number of this view', onClick: on => strip.classList.toggle('all', on) });
+    const strip = h('div', { class: 'fd-hero-strip' });
+    w = h('div', { class: 'fd-stagewrap fd-hero' }, vis, head, strip);
+    top.insertBefore(w, anchor);
+    // the scene's card gives its title and toggles to the bar along the top; the card itself is left empty
+    if (inCard) { for (const c of [...inCard.children]) if (c !== scene && !c.contains(scene)) head.append(c); inCard.hidden = true; }
+    vis.append(scene);
+    head.hidden = !head.childElementCount;
+    if (m) strip.append(m, allTile.el); else strip.hidden = true;
+    w.__fd = { vis, head, strip, scene, m, allTile };
+    const ro = new ResizeObserver(() => fit(w)); ro.observe(head); ro.observe(strip); ro.observe(w);
+    return w;
+  }
+  // tell the scene what floats over it, so it centres its picture in the open part of the stage
+  function fit(w) {
+    const F = w && w.__fd; if (!F || !w.isConnected) return;
+    const gap = 12, W = w.getBoundingClientRect();
+    const floating = dock.parentNode === w && !ui.hidden;
+    const l = floating ? dock.getBoundingClientRect().right - W.left + gap : 0;
+    const t = F.head.hidden ? 0 : F.head.getBoundingClientRect().bottom - W.top + gap;
+    const b = F.strip.hidden ? 0 : W.bottom - F.strip.getBoundingClientRect().top + gap;
+    w.style.setProperty('--fill-l', l + 'px'); w.style.setProperty('--fill-t', t + 'px'); w.style.setProperty('--fill-b', b + 'px');
+    if (F.m) { F.allTile.el.hidden = F.m.childElementCount <= 5; F.m.style.setProperty('--n', Math.max(1, F.m.childElementCount)); }
+    const ins = { l, t, r: 0, b };
+    const k = JSON.stringify(ins);
+    if (k !== F.k) { F.k = k; F.scene.__setInsets && F.scene.__setInsets(ins); }
+  }
+
   // concepts: a view of its own, last in the bar
   let inConcepts = false, conceptsBtn = null, before = null;
   function place() {
     const narrow = deck.clientWidth < 900;
-    deck.classList.toggle('dock-pinned', !narrow);
-    deck.classList.toggle('dock-stack', narrow);
+    const wrap = narrow ? null : currentWrap();
+    const mode = narrow ? 'stack' : wrap && !ui.pinned ? 'float' : 'pinned';
+    deck.classList.toggle('dock-float', mode === 'float');
+    deck.classList.toggle('dock-pinned', mode === 'pinned');
+    deck.classList.toggle('dock-stack', mode === 'stack');
     deck.classList.toggle('dock-hidden', !!ui.hidden);
+    deck.classList.toggle('fd-staged', !!wrap);
     hide.el.querySelector('.k-tile-l').textContent = ui.hidden ? 'Show' : 'Hide';
+    pin.el.hidden = !wrap; pin.set(!!ui.pinned);
     dock.hidden = inConcepts || !controls.childElementCount;
     body.hidden = inConcepts; conceptsView.hidden = !inConcepts;
+    const home = mode === 'float' ? wrap : grid;
+    if (dock.parentNode !== home) home.prepend(dock);
+    if (wrap) requestAnimationFrame(() => fit(wrap));
   }
+  // a view's content arrives after its button is pressed (and some views load lazily): look again once it settles
+  let placing = 0;
+  const replace = () => { if (placing) return; placing = requestAnimationFrame(() => { placing = 0; place(); }); };
+  new MutationObserver(muts => { if (muts.some(m => [...m.addedNodes, ...m.removedNodes].some(n => n !== dock && n.nodeType === 1))) replace(); }).observe(body, { childList: true, subtree: true });
+  new ResizeObserver(() => { deck.style.setProperty('--dock-vis-w', dock.offsetWidth + 'px'); const w = dock.closest('.fd-hero'); if (w) fit(w); }).observe(dock);
   function showConcepts(on) {
     if (on === inConcepts) return;
     inConcepts = on;
@@ -81,7 +152,7 @@ export function toolShell(root, { title, sub = '', concepts = [], chapters = nul
     },
     bind(sess) {
       top.insertBefore(sess.toolbar(), extra && extra.parentNode === top ? extra.nextSibling : null);
-      ui = sess.keep('deck', { hidden: false });
+      ui = sess.keep('deck', { hidden: false, pinned: false });
       place();
     },
     inConcepts: () => inConcepts,

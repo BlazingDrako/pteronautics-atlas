@@ -30,12 +30,14 @@ export class WingView {
     this.cv.addEventListener('pointerup', up); this.cv.addEventListener('pointercancel', up);
     this.cv.addEventListener('wheel', e => { e.preventDefault(); this.cam.zoom = Math.max(0.4, Math.min(8, this.cam.zoom * Math.exp(-e.deltaY * 0.0015))); this.draw(); }, { passive: false });
     this.ro = new ResizeObserver(() => this.draw()); this.ro.observe(this.el);
+    // a scene: shown full screen by the deck, which says what floats over it (js/lib/deck.js)
+    this.el.dataset.fill = ''; this.el.__setInsets = ins => { this.ins = ins; this.draw(); };
     this.onTheme = () => this.draw(); addEventListener('themechange', this.onTheme);
     if (views) {
       const seg = segmented([{ value: '3d', label: '3-D' }, { value: 'top', label: 'Top' }, { value: 'front', label: 'Front' }, { value: 'side', label: 'Side' }], '3d', v => {
         const V = { '3d': [215, 24], top: [180, 89.5], front: [180, 0], side: [270, 0] }[v]; this.setView(...V);
       });
-      seg.el.classList.add('wg-views');
+      seg.el.classList.add('wg-views'); seg.el.setAttribute('aria-label', 'View from');
       this.el.append(seg.el);
     }
   }
@@ -74,8 +76,9 @@ export class WingView {
     // fit the wing (and some wake) in view
     const xmax = Math.max(...L.st.map(s => s.x + s.c)), zmax = Math.max(...L.st.map(s => s.z)), zmin = Math.min(0, ...L.st.map(s => s.z));
     this.c = [(xmax + (this.layers.wake && d.wake ? wakeLen * 0.3 : 0)) / 2, 0, (zmax + zmin) / 2];
-    this.k = Math.min(W / (b * 1.32), H / (Math.max(b * 0.55, xmax + wakeLen * 0.3) * 1.3)) * this.cam.zoom;
-    this.cx = W / 2; this.cy = H / 2;
+    const I = this.ins || {}, Wf = Math.max(120, W - (I.l || 0) - (I.r || 0)), Hf = Math.max(100, H - (I.t || 0) - (I.b || 0));
+    this.k = Math.min(Wf / (b * 1.32), Hf / (Math.max(b * 0.55, xmax + wakeLen * 0.3) * 1.3)) * this.cam.zoom;
+    this.cx = (I.l || 0) + Wf / 2; this.cy = (I.t || 0) + Hf / 2;
     const pr = this.proj();
     const line = (pts, color, width = 1, dash = null, alpha = 1) => {
       g.beginPath(); pts.forEach((p, i) => { const q = pr(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); });

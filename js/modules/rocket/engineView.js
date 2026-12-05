@@ -25,6 +25,8 @@ export class EngineView {
     this.mode = 'T'; this.t = 0; this.D = null; this.pa = 0; this.B = null; this.plumeOn = true; this.visible = false;
     this.reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     new ResizeObserver(() => this.draw()).observe(this.el);
+    // a scene: shown full screen by the deck, which says what floats over it (js/lib/deck.js)
+    this.el.dataset.fill = ''; this.el.__setInsets = ins => { this.ins = ins; this.draw(); };
     addEventListener('themechange', () => this.draw());
     this.io = new IntersectionObserver(es => { this.visible = es.some(e => e.isIntersecting); if (this.visible) this.loop(); });
     this.io.observe(this.el);
@@ -76,10 +78,11 @@ export class EngineView {
     const L = geo.length, Rmax = Math.max(geo.Rc, geo.Re);
     // plume length depends only on the engine, so the drawing does not jump as the altitude changes
     const pl = this.plumeOn ? Math.min(2.2 * L, Math.max(1.6 * D.De, 1.6 * L)) : 0;
-    const total = L + pl, padL = 28, padR = 16;
-    const s = Math.min((W - padL - padR) / total, (H - 56) / (2 * Rmax * 1.12));
-    const x0 = padL + (W - padL - padR - total * s) / 2;
-    return { s, X: x => x0 + (x - geo.xInj) * s, Y: r => H / 2 - r * s, cy: H / 2, pl, W, H, inv: X => geo.xInj + (X - x0) / s };
+    const I = this.ins || {}, t = I.t || 0, Hf = Math.max(120, H - t - (I.b || 0));
+    const total = L + pl, padL = 28 + (I.l || 0), padR = 16 + (I.r || 0);
+    const s = Math.min((W - padL - padR) / total, (Hf - 56) / (2 * Rmax * 1.12));
+    const x0 = padL + (W - padL - padR - total * s) / 2, cy = t + Hf / 2;
+    return { s, X: x => x0 + (x - geo.xInj) * s, Y: r => cy - r * s, cy, pl, W, H, inv: X => geo.xInj + (X - x0) / s };
   }
 
   draw() {

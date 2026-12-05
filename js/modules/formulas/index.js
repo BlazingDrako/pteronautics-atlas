@@ -240,9 +240,12 @@ export const formulasModule = {
         } else unitEl = h('span', { class: 'fl-unit1' }, units[0][0] === '–' ? '' : units[0][0]);
         const range = h('input', { type: 'range', min: 0, max: 1000, step: 1, 'aria-label': v.name + ' slider' });
         const err = h('div', { class: 'fl-err' });
+        // the symbol is a scrub chip: drag it sideways (or use the arrow keys on it) to move the value through the
+        // same window the slider covers; the slider and the box follow
+        const sym = h('span', { class: 'fl-sym fl-scrub', html: v.sym, tabindex: '0', role: 'slider', 'aria-label': 'Scrub ' + v.name, title: 'Drag sideways to change ' + v.name.toLowerCase() });
         const el = h('div', { class: 'fl-var' },
           h('label', { class: 'fl-pick' }, radio),
-          h('span', { class: 'fl-sym', html: v.sym }),
+          sym,
           h('span', { class: 'fl-name' }, v.name, v.desc ? info(v.desc) : null),
           input, unitEl,
           h('div', { class: 'fl-slide' }, range), err);
@@ -280,6 +283,27 @@ export const formulasModule = {
           solve(); drawPlot();
         });
         range.addEventListener('change', () => { row.win = windowFor(v, s.x[v.id]); paintSlider(row); });
+        const scrubTo = p => {
+          const w = row.win; p = Math.min(1, Math.max(0, p));
+          const si = w.log ? w.lo * Math.pow(w.hi / w.lo, p) : w.lo + (w.hi - w.lo) * p;
+          s.x[v.id] = +si.toPrecision(4); err.textContent = '';
+          input.value = fmt(shown(f, v, s.x[v.id])); paintSlider(row);
+          solve(); drawPlot();
+        };
+        let scrub = null;
+        sym.addEventListener('pointerdown', e => {
+          if (s.target === v.id) return;
+          scrub = { x: e.clientX, p: +range.value / 1000 }; sym.classList.add('on');
+          try { sym.setPointerCapture(e.pointerId); } catch { } e.preventDefault();
+        });
+        sym.addEventListener('pointermove', e => { if (scrub) scrubTo(scrub.p + (e.clientX - scrub.x) / 300); });
+        const endScrub = () => { if (!scrub) return; scrub = null; sym.classList.remove('on'); row.win = windowFor(v, s.x[v.id]); paintSlider(row); };
+        sym.addEventListener('pointerup', endScrub); sym.addEventListener('pointercancel', endScrub);
+        sym.addEventListener('keydown', e => {
+          const d = { ArrowRight: 0.01, ArrowUp: 0.01, ArrowLeft: -0.01, ArrowDown: -0.01 }[e.key];
+          if (d === undefined || s.target === v.id) return;
+          e.preventDefault(); scrubTo(+range.value / 1000 + d * (e.shiftKey ? 10 : 1));
+        });
       }
 
       function paintSlider(r) {

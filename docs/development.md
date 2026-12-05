@@ -42,7 +42,9 @@ js/modules/spacecraft/         Spacecraft Systems UI (attitude dynamics with a 3
 js/solvers/spacecraft.js       Euler's equations and quaternions, reaction-wheel slews, disturbance torques, eclipse, thermal balance, power sizing, link budgets (no DOM)
 js/solvers/turboDesign.js      spanwise velocity triangles, blade cooling and stress, compressor–turbine matching (no DOM)
 js/lib/tabbed.js               shared tabbed-module shell used by the newer modules
-js/lib/deck.js                 toolShell(): the flight-deck shell (top bar, view bar, inputs dock, Concepts view) every tool but Airfoil Lab sits in
+js/lib/deck.js                 toolShell(): the flight-deck shell (top bar, view bar, inputs dock, Concepts view, full-screen stage) every tool but Airfoil Lab sits in
+js/lib/sky.js                  skyStrip(): a draggable altitude column for a stage's edge
+js/lib/homeScenes.js           the live scenes behind the Home page's discipline bands
 js/modules/wings/              Wings & 3D Aero UI (planform editor, 3-D wing view, stall, wake & downwash, winglets, aircraft)
 js/solvers/wing.js             vortex lattice, lifting line, Trefftz drag, ground effect, Göthert, stall strips, wake roll-up (no DOM)
 js/modules/orbits/             Orbital Mechanics UI (3-D orbit view, transfers, ground tracks on a simplified world map, Δv budget)
@@ -122,6 +124,29 @@ Atlas is moving to one design language shared with Pteronautics Hangar (the "fli
   Concepts view and honours `?tab=concepts`); call `bind(sess)` after `session()` for the toolbar and the remembered
   Hide state. The dock pins as a column, stacks above the content below 900 px, and is hidden while Concepts is open or
   when a view has no inputs. Skip the tool's own URL update while `inConcepts()` is true.
+- **The full-screen stage** (`toolShell`, on unless `stage: false`): like Airfoil Lab's Analyze, a view whose main
+  picture is a scene shows it edge to edge under the top bar: the inputs float over its left edge as glass (**Pin** puts
+  them back in a column, **Hide** folds them), the scene's card title and toggles become a glass bar along the top, and
+  the view's readout row (`.metrics`) a strip along the bottom showing five numbers plus **All numbers** (N). It is
+  opt-in: only renderers that can keep their picture clear of what floats over them take part, by setting
+  `el.dataset.fill = ''` and `el.__setInsets = ({ l, t, r, b }) => …` (css px of the stage covered on each side), then
+  centring their picture in what is left. Charts and diagrams stay ordinary cards. Scenes that opt in: the shock and
+  nozzle fields (`FieldStage`), the 3-D wing, orbit and spacecraft views, the rocket and jet engine cut-aways, the
+  Sandbox tunnel and the Structures editor. The wrapper is built inside the view's own content, so a view a tool keeps
+  and shows again comes back as it was. Scenes must size from their container (a ResizeObserver), not a fixed height.
+- **Grips and handles:** a view's main quantity can also be a handle on the picture, always a second way in (its
+  slider stays in the inputs and both follow each other). Airfoil Lab: drag the trailing-edge ring to deflect the flap
+  (`FlowView.onFlap`/`getFlap`). `FieldStage.setGrip({ at, drag, title, axis })`: Shocks & expansions uses it for the
+  ramp, corner and wedge angles and the diamond's α, Nozzles & plumes for the back pressure (height across the exit =
+  log pb/p₀). Rocket Engines: `skyStrip()` (`js/lib/sky.js`, square-root altitude scale) on the engine's right edge.
+  Jet Engine Cycles: click a station on the engine or its point on the T–s diagram to ring it in both
+  (`EngineView.select`/`onSelect`). Orbital Mechanics: drag the periapsis or apoapsis ring along the line of apsides
+  (`OrbitView.onApsis`; the scale holds still while you drag). Launch & Reentry: `timeline()` in
+  `js/modules/launch/common.js` scrubs every flight (event ticks; dragging pauses Play). Formula Library: each input's
+  symbol is a scrub chip (drag sideways or arrow keys).
+- **Home** is one full-screen band per discipline (`BANDS` in `js/app.js`), each with a live canvas scene from
+  `js/lib/homeScenes.js` (`runScenes`: animates only bands on screen, stops when Home is left, still with reduced
+  motion), the tools as links over it and the full tool cards below.
 - **Concepts view:** concept cards are not mixed into the working views. Each tool gets a **Concepts** view (last in
   its view bar) with one chapter per view, the chapter of the view you came from marked; the module declares
   `conceptsTab: 'concepts'` so search links concept results there.

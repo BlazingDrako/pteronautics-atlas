@@ -331,7 +331,7 @@ export function structureTab() {
     if (['defl', 'modes', 'buckling'].includes(v)) e.append(rangeCtl('Exaggeration', 'deflScale', 0.1, 10));
     if (v === 'modes' || v === 'buckling') {
       const r = v === 'modes' ? res.modal : res.buckling;
-      if (r?.ok && r.modes.length) e.append(select(r.modes.map((m, k) => ({ value: k, label: v === 'modes' ? `Mode ${k + 1} — ${fmtNum(m.f, 4)} Hz` : `Mode ${k + 1} — λ = ${fmtNum(m.lambda, 4)}` })), Math.min(ui.mode, r.modes.length - 1), x => { ui.mode = +x; editor.draw(); }, { class: 'select st-sel-sm' }));
+      if (r?.ok && r.modes.length) e.append(select(r.modes.map((m, k) => ({ value: k, label: v === 'modes' ? `Mode ${k + 1} — ${fmtNum(m.f, 4)} Hz` : `Mode ${k + 1} — λ = ${fmtNum(m.lambda, 4)}` })), Math.min(ui.mode, r.modes.length - 1), x => { ui.mode = +x; editor.draw(); }, { class: 'select st-sel-sm', 'aria-label': v === 'modes' ? 'Mode shape' : 'Buckling mode' }));
       else e.append(h('span', { class: 'hint' }, r ? '' : 'Computing…'));
     }
     if (v === 'fbd') {

@@ -29,9 +29,20 @@ export function cycleTab(shell) {
   Object.defineProperty(box, 'cfg', { get: () => S, enumerable: true, configurable: true });
   const controls = h('div'), main = h('div', { class: 'cf-main-inner' });
   const view = new EngineView();
+  // click a station on the engine or a point on the T–s diagram: both ring the same station
+  let selStation = null, tsPoints = null;
+  view.onSelect = id => { selStation = id; paintTS(); };
   const metrics = metricsGrid();
-  const ts = card('T–s diagram', 'Temperature vs entropy for the core (solid) and bypass (dashed) streams. Totals at each station; freestream and nozzle-exit static states are joined to their totals by vertical (isentropic) lines. Area enclosed ≈ net work.');
+  const ts = card('T–s diagram', 'Temperature vs entropy for the core (solid) and bypass (dashed) streams. Totals at each station; freestream and nozzle-exit static states are joined to their totals by vertical (isentropic) lines. Area enclosed ≈ net work. Click a station point here or on the engine to ring it in both.');
   const tsPlot = new Plot(ts, { xlabel: 's − s₀ (J/kg·K)', ylabel: 'T (K)', xname: 's−s₀', yname: 'T', xfmt: v => v.toFixed(1), yfmt: v => v.toFixed(1) + ' K', xPad: true });
+  tsPlot.canvas.addEventListener('click', () => {
+    const hv = tsPlot.hover; if (!hv || !tsPoints || !hv.s.extra) return;
+    const lab = hv.s.extra(hv.i); if (!lab) return;
+    const id = lab.split(' ')[0];
+    if (!/^[0-9.]+$/.test(id)) return;
+    selStation = id === selStation ? null : id; view.select(selStation); paintTS();
+  });
+  tsPlot.canvas.style.cursor = 'pointer';
   const along = card('Along the engine', 'Total temperature and total pressure at each station.');
   const alongSeg = segmented([{ value: 'pt', label: 'pt' }, { value: 'Tt', label: 'Tt' }, { value: 'both', label: 'Both (normalized)' }], 'both', v => { alongMode = v; paintAlong(); });
   let alongMode = 'both';
@@ -226,6 +237,10 @@ export function cycleTab(shell) {
     series.push({ x: core.x, y: core.y, color: cssv('--lower'), width: 2.2, label: 'core', noHover: true });
     if (byp.x.length) series.push({ x: byp.x, y: byp.y, color: cssv('--upper'), width: 2, dash: [6, 4], label: 'bypass', noHover: true });
     series.push({ x: pts.x, y: pts.y, color: cssv('--text'), line: false, points: true, pointSize: 3, extra: i => pts.lab[i] });
+    // the station picked on the engine (or here), ringed on the diagram
+    const selI = selStation == null ? [] : pts.lab.map((l, i) => l.split(' ')[0] === selStation ? i : -1).filter(i => i >= 0);
+    if (selI.length) series.push({ x: selI.map(i => pts.x[i]), y: selI.map(i => pts.y[i]), color: cssv('--hl'), line: false, points: true, pointSize: 7, label: 'station ' + selStation, extra: k => pts.lab[selI[k]] });
+    tsPoints = pts;
     tsPlot.setData({ series });
   };
   const paintAlong = () => {

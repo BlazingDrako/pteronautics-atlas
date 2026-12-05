@@ -51,6 +51,9 @@ export class FieldStage {
     this.io.observe(this.stage);
     container.append(this.stage);
     this.stage.__fs = this; // lets tests force a repaint when the page is hidden
+    // a scene: the deck shows it full screen and says what floats over it (js/lib/deck.js)
+    this.stage.dataset.fill = '';
+    this.stage.__setInsets = ins => { this.fillInsets = ins; this.dirty = true; };
     this.ctx = this.canvas.getContext('2d');
     this.off = document.createElement('canvas');
     this.trail = document.createElement('canvas'); // particle comet trails (device pixels)
@@ -70,6 +73,34 @@ export class FieldStage {
     requestAnimationFrame(loop);
   }
   destroy() { this.alive = false; this.ro.disconnect(); this.io.disconnect(); removeEventListener('themechange', this.onTheme); }
+  // A handle on the picture, for the one quantity a view is about (a wedge angle, a back pressure):
+  //   setGrip({ at: () => ({ x, y }) in world units, drag: (wx, wy, final, start, px) => void, title, axis })
+  // `drag` gets the pointer in world units, the world point where the drag started (the same object for the whole
+  // drag) and px = { dx, dy }, the pointer's move in screen pixels since then. setGrip(null) removes it.
+  // The grip follows the scene and the view; its slider stays in the inputs, so the grip is a second way in, not the only one.
+  setGrip(grip) {
+    this.grip = grip;
+    if (!this.gripEl) {
+      const el = this.gripEl = h('div', { class: 'fs-grip', role: 'slider', tabindex: '-1' });
+      this.stage.append(el);
+      let start = null, sx0 = 0, sy0 = 0;
+      const px = e => ({ dx: e.clientX - sx0, dy: e.clientY - sy0 });
+      const world = e => { const r = this.stage.getBoundingClientRect(); return { x: this.T.wx(e.clientX - r.left), y: this.T.wy(e.clientY - r.top) }; };
+      el.addEventListener('pointerdown', e => { if (!this.grip || !this.T) return; e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch { } start = world(e); sx0 = e.clientX; sy0 = e.clientY; el.classList.add('on'); this.readout.style.display = 'none'; });
+      el.addEventListener('pointermove', e => { if (start && this.grip) this.grip.drag(world(e).x, world(e).y, false, start, px(e)); });
+      const end = e => { if (!start) return; const p = world(e), s0 = start; start = null; el.classList.remove('on'); if (this.grip) this.grip.drag(p.x, p.y, true, s0, px(e)); };
+      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    }
+    this.gripEl.hidden = !grip;
+    if (grip) { this.gripEl.title = grip.title || ''; this.gripEl.setAttribute('aria-label', grip.title || 'Drag'); this.gripEl.dataset.axis = grip.axis || 'free'; }
+    this.placeGrip();
+  }
+  placeGrip() {
+    if (!this.gripEl || !this.grip || !this.T) return;
+    const p = this.grip.at(); if (!p) { this.gripEl.hidden = true; return; }
+    this.gripEl.hidden = false;
+    this.gripEl.style.left = this.T.sx(p.x) + 'px'; this.gripEl.style.top = this.T.sy(p.y) + 'px';
+  }
   setScene(scene) { this.scene = scene; this.dirty = true; this.staticDirty = true; this.particles = []; this.clearTrails = true; }
   setQuantity(q) { this.quantity = q; this.paintDirty = true; this.staticDirty = true; }
   // the scene's drawing changed without a new scene (new numbers on a label, say): draw the static layers again
@@ -89,7 +120,7 @@ export class FieldStage {
     this.clearTrails = true;
     const b = this.scene.bounds, pad = this.scene.pad ?? 16;
     // the owner may say what floats over the stage (insets() → { l, r, t, b } in css px): fit the scene into the rest
-    let I = (this.insets && this.insets()) || {};
+    let I = (this.insets && this.insets()) || this.fillInsets || {};
     const il = I.l || 0, ir = I.r || 0, it = I.t || 0, ib = (I.b || 0) + (this.scene.padBottom || 0);
     if (W - il - ir < 260 || H - it - ib < 160) I = null;
     const Wf = I ? W - il - ir : W, Hf = I ? H - it - ib : H - (this.scene.padBottom || 0), x0f = I ? il : 0, y0f = I ? it : 0;
@@ -300,7 +331,7 @@ export class FieldStage {
     const ink = onField ? 'rgba(255,255,255,0.9)' : (dark ? 'rgba(230,234,240,0.85)' : 'rgba(20,24,33,0.8)');
     const g = this.ctx;
     const ctx = { g, T, layers: this.layers, dark, ink, t: (now - this.t0) / 1000, dt, quantity: this.quantity, fieldOn: onField, css: cssVar, thinOverlay: !!sc.thinOverlay };
-    if (this.staticDirty) { this.staticDirty = false; this.drawStatic(ctx, { glow, fieldOn, onField, ink }); }
+    if (this.staticDirty) { this.staticDirty = false; this.drawStatic(ctx, { glow, fieldOn, onField, ink }); this.placeGrip(); }
     // the moving layer: off screen, nothing to do
     if (!this.onScreen) return;
     g.setTransform(T.dpr, 0, 0, T.dpr, 0, 0);

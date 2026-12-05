@@ -14,24 +14,45 @@ export class OrbitView {
     this.cam = { az: -55 * D, el: 22 * D, zoom: 1 };
     this.data = null;
     this.layers = { plane: true, nodes: true, apsides: true, vectors: true, angles: true, areas: false, axes: true };
+    // drag the picture to turn it; drag the periapsis or apoapsis marker (when the owner sets onApsis) to move it
+    // along the line of apsides: onApsis(which, r, final) with which 'peri', 'apo' or 'both' (a circle) and r in m
     let drag = null;
     this.cv.style.cursor = 'grab'; this.cv.style.touchAction = 'none';
-    this.cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, az: this.cam.az, el: this.cam.el }; this.cv.setPointerCapture(e.pointerId); this.cv.style.cursor = 'grabbing'; });
+    const local = e => { const r = this.cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const gripAt = ([x, y]) => this.onApsis && (this.grips || []).find(q => Math.hypot(q.x - x, q.y - y) < 13);
+    this.cv.addEventListener('pointerdown', e => {
+      const q = gripAt(local(e));
+      if (q) this.lockExt = this.ext;
+      drag = q ? { grip: q.which } : { x: e.clientX, y: e.clientY, az: this.cam.az, el: this.cam.el };
+      try { this.cv.setPointerCapture(e.pointerId); } catch { }
+      this.cv.style.cursor = q ? 'move' : 'grabbing';
+    });
     this.cv.addEventListener('pointermove', e => {
-      if (!drag) return;
+      const m = local(e);
+      if (!drag) { const q = gripAt(m); if ((q && q.which) !== this.hoverGrip) { this.hoverGrip = q && q.which; this.draw(); } this.cv.style.cursor = q ? 'move' : 'grab'; return; }
+      if (drag.grip) { const r = this.radiusAt(drag.grip, m); if (r) { drag.r = r; this.onApsis(drag.grip, r, false); } return; }
       this.cam.az = drag.az - (e.clientX - drag.x) * 0.008;
       this.cam.el = Math.max(-89 * D, Math.min(89 * D, drag.el + (e.clientY - drag.y) * 0.008));
       this.draw();
     });
-    const up = () => { drag = null; this.cv.style.cursor = 'grab'; };
+    const up = () => { const g0 = drag && drag.grip; this.lockExt = 0; if (g0 && drag.r) this.onApsis(drag.grip, drag.r, true); else if (g0) this.draw(); drag = null; this.cv.style.cursor = 'grab'; };
     this.cv.addEventListener('pointerup', up); this.cv.addEventListener('pointercancel', up);
     this.cv.addEventListener('wheel', e => { e.preventDefault(); this.cam.zoom = Math.max(0.3, Math.min(12, this.cam.zoom * Math.exp(-e.deltaY * 0.0015))); this.draw(); }, { passive: false });
     this.ro = new ResizeObserver(() => this.draw()); this.ro.observe(this.el);
+    // a scene: shown full screen by the deck, which says what floats over it (js/lib/deck.js)
+    this.el.dataset.fill = ''; this.el.__setInsets = ins => { this.ins = ins; this.draw(); };
     this.onTheme = () => this.draw(); addEventListener('themechange', this.onTheme);
   }
   setView(az, el) { this.cam.az = az * D; this.cam.el = el * D; this.draw(); }
   set(data) { this.data = data; this.draw(); }
   setLayers(o) { Object.assign(this.layers, o); this.draw(); }
+  // the radius under the pointer along the apse line on screen (null when the camera looks almost along it)
+  radiusAt(which, [x, y]) {
+    const A = this.apse; if (!A || A.len < 0.15) return null;
+    const sgn = which === 'apo' ? -1 : 1;
+    const r = sgn * ((x - A.cx) * A.ux + (y - A.cy) * A.uy) / (A.k * A.len);
+    return Math.max(A.rMin, r);
+  }
   destroy() { this.ro.disconnect(); removeEventListener('themechange', this.onTheme); }
 
   draw() {
@@ -42,8 +63,10 @@ export class OrbitView {
     const g = this.g; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const { el, B } = d, L = this.layers, R = B.R;
     const P = O.props(el, B.mu), ra = el.e < 1 ? P.ra : 3 * P.rp;
-    const ext = Math.max(ra, P.rp, 1.7 * R) * 1.08;
-    const k = Math.min(W, H) / 2 / ext * this.cam.zoom, cx = W / 2, cy = H / 2;
+    // while a handle is dragged the scale holds still, so the handle stays under the pointer
+    const ext = this.lockExt || Math.max(ra, P.rp, 1.7 * R) * 1.08; this.ext = ext;
+    const I = this.ins || {}, Wf = Math.max(120, W - (I.l || 0) - (I.r || 0)), Hf = Math.max(100, H - (I.t || 0) - (I.b || 0));
+    const k = Math.min(Wf, Hf) / 2 / ext * this.cam.zoom, cx = (I.l || 0) + Wf / 2, cy = (I.t || 0) + Hf / 2;
     const { az, el: ce } = this.cam;
     const dir = [Math.cos(ce) * Math.cos(az), Math.cos(ce) * Math.sin(az), Math.sin(ce)];
     const rgt = [-Math.sin(az), Math.cos(az), 0], upv = [-Math.sin(ce) * Math.cos(az), -Math.sin(ce) * Math.sin(az), Math.cos(ce)];
@@ -165,13 +188,21 @@ export class OrbitView {
       dotAt(an, 4.5, col.warn, true); label(an, '☊ ascending node', col.warn, 8, -6, '600 11px ');
       dotAt(dn, 3.5, col.warn, true); label(dn, '☋', col.warn, 7, -4, '600 12px ');
     }
-    // apsides
+    // apsides, with their drag handles when the owner listens (onApsis)
     const peri = mul(Pv, P.rp), apo = mul(Pv, -P.ra);
+    { const sp = [dot(Pv, rgt), -dot(Pv, upv)], len = Math.hypot(sp[0], sp[1]); this.apse = { cx, cy, k, len, ux: sp[0] / (len || 1), uy: sp[1] / (len || 1), rMin: R + 10e3 }; }
+    this.grips = [];
+    const grip = (p, which, color) => {
+      if (!this.onApsis || hidden(p) || this.apse.len < 0.15) return;
+      const [x, y] = S(p), on = this.hoverGrip === which;
+      g.beginPath(); g.arc(x, y, on ? 11 : 9, 0, 2 * Math.PI); g.strokeStyle = color; g.lineWidth = on ? 2 : 1.4; g.globalAlpha = on ? 1 : 0.7; g.stroke(); g.globalAlpha = 1;
+      this.grips.push({ x, y, which });
+    };
     if (L.apsides && el.e > 0.002) {
       poly(Array.from({ length: 41 }, (_, j) => add(peri, mul(add(apo, mul(peri, -1)), j / 40))), col.t3, 1, [2, 4]);
-      dotAt(peri, 4, col.good, true); label(peri, 'periapsis', col.good, 8, 12);
-      if (isFinite(P.ra)) { dotAt(apo, 3.5, col.lower, true); label(apo, 'apoapsis', col.lower, 8, 12); }
-    }
+      dotAt(peri, 4, col.good, true); label(peri, 'periapsis', col.good, 8, 12); grip(peri, 'peri', col.good);
+      if (isFinite(P.ra)) { dotAt(apo, 3.5, col.lower, true); label(apo, 'apoapsis', col.lower, 8, 12); grip(apo, 'apo', col.lower); }
+    } else if (L.apsides) { dotAt(peri, 3.5, col.good, true); label(peri, 'radius', col.good, 8, 12); grip(peri, 'both', col.good); }
     // angles of the elements
     if (L.angles) {
       const rr = Math.max(R * 1.45, Math.min(Math.min(P.rp, ra) * 0.8, ext * 0.3), ext * 0.16);
@@ -208,7 +239,8 @@ export class OrbitView {
     // legend / caption
     drawTexts();
     g.font = '10.5px ' + col.font; g.fillStyle = col.t3; g.textAlign = 'left'; g.textBaseline = 'bottom';
-    g.fillText(W < 560 ? 'Drag to turn · scroll to zoom' : 'Drag to turn · scroll to zoom · solid above the equator, dashed below', 10, H - 8);
+    const how = this.onApsis ? 'Drag to turn · drag periapsis or apoapsis along their line · scroll to zoom' : 'Drag to turn · scroll to zoom';
+    g.fillText(W < 560 ? how : how + ' · solid above the equator, dashed below', (I.l || 0) + 10, H - (I.b || 0) - 8);
   }
 }
 

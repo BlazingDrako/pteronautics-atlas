@@ -134,6 +134,59 @@
 .fd .fl-main { height: auto; overflow: visible; }
 .fd-top .flt-units, .fd-top .st-headr { margin-bottom: var(--s2); }
 
+/* ---------- the full-screen stage a tool's scene fills (js/lib/deck.js; only renderers with data-fill opt in) ---------- */
+.fd-hero { flex: none; }
+.fd.dock-float .fd-hero > .fd-dock { max-height: calc(100% - 2 * var(--s3)); }
+.fd-hero-vis { position: absolute; inset: 0; display: flex; }
+.fd-hero-vis > [data-fill] { flex: 1; min-width: 0; width: auto !important; height: auto !important; max-height: none !important; aspect-ratio: auto !important; align-self: stretch !important; margin: 0 !important; border: 0; border-radius: 0; box-shadow: none; background: none; }
+/* the Sandbox's tunnel keeps its shape: a box fitted into the open part of the stage */
+.fs-box { position: absolute; inset: 0; }
+.fd-hero .fs-box { border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--line); }
+.fd-hero-head, .fd-hero-strip { position: absolute; left: var(--s3); right: var(--s3); z-index: 4; }
+.fd.dock-float .fd-hero-head, .fd.dock-float .fd-hero-strip { left: calc(var(--dock-w) + 2 * var(--s3)); }
+.fd.dock-float.dock-hidden .fd-hero-head, .fd.dock-float.dock-hidden .fd-hero-strip { left: calc(var(--dock-vis-w, 150px) + 2 * var(--s3)); }
+/* the scene's title and toggles, as a glass bar along the top */
+.fd-hero-head { top: var(--s3); display: flex; flex-direction: column; gap: var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--shadow-lg); }
+.fd-hero-head > * { margin: 0 !important; }
+.fd-hero-head .plot-head { flex-wrap: wrap; row-gap: var(--s2); }
+/* the readouts: a short strip along the bottom; All numbers opens the rest */
+.fd-hero-strip { bottom: var(--s3); display: flex; justify-content: center; align-items: stretch; gap: var(--s2); pointer-events: none; }
+.fd-hero-strip > * { pointer-events: auto; }
+.fd-hero-strip .metrics { flex: 0 1 920px; gap: var(--s2); grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); min-width: 0; }
+.fd-hero-strip:not(.all) .metrics { grid-template-columns: repeat(min(5, var(--n, 5)), minmax(0, 1fr)); }
+.fd-hero-strip:not(.all) .metric:nth-child(n+6) { display: none; }
+.fd-hero-strip .metric { background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border-color: var(--line); border-radius: var(--r-sm); box-shadow: var(--shadow-lg); padding: var(--s2) var(--s3); }
+.fd-hero-strip .metric .v { font-size: var(--fs-body); }
+.fd-hero-strip .metric .k, .fd-hero-strip .metric .s { font-size: var(--fs-label); line-height: 1.25; }
+.fd-hero-strip > .k-tile { flex: none; align-self: stretch; background: var(--glass); }
+/* the structure editor's tools and banner move clear of the inputs and the title bar */
+.fd-hero .st-tools { left: max(var(--s3), var(--fill-l, 0px)); top: max(var(--s3), var(--fill-t, 0px)); }
+.fd-hero .st-banner { top: max(var(--s3), var(--fill-t, 0px)); left: calc(50% + var(--fill-l, 0px) / 2); }
+/* the field renderer's own panels keep clear of the bars */
+.fd-hero .stage .layers { top: max(var(--s3), var(--fill-t, 0px)); right: var(--s3); }
+.fd-hero .stage .legend { left: auto; right: var(--s3); bottom: max(var(--s3), var(--fill-b, 0px)); background: var(--glass); border-color: var(--line); border-radius: var(--r-sm); }
+
+/* ---------- sky strip: drag a marker up the atmosphere to set altitude (js/lib/sky.js) ---------- */
+.sky-strip { position: absolute; right: var(--s3); top: var(--s5); bottom: var(--s5); width: 30px; z-index: 3; cursor: ns-resize; touch-action: none;
+  border-radius: var(--r-pill); border: 1px solid var(--line); background: linear-gradient(to top, color-mix(in srgb, var(--accent) 45%, transparent), color-mix(in srgb, var(--accent) 12%, transparent) 55%, transparent); }
+.fd-hero .sky-strip { top: max(var(--s5), var(--fill-t, 0px)); bottom: max(var(--s5), var(--fill-b, 0px)); }
+.stage:has(> .sky-strip) .legend { right: calc(var(--s3) + 30px + var(--s7)) !important; }
+.sky-strip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sky-ticks span { position: absolute; right: calc(100% + var(--s1)); transform: translateY(50%); font: 500 var(--fs-label)/1 var(--mono); color: var(--text-3); white-space: nowrap; pointer-events: none; }
+.sky-mark { position: absolute; left: 50%; transform: translate(-50%, 50%); display: flex; align-items: center; pointer-events: none; color: var(--accent); }
+.sky-ship { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-pill); background: var(--bg); border: 2px solid var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+.sky-strip.on .sky-ship, .sky-strip:hover .sky-ship { background: var(--accent); color: var(--bg); }
+.sky-mark b { position: absolute; right: calc(100% + var(--s2)); padding: 3px 7px; border-radius: var(--r-sm); background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 1px solid var(--line); font: 600 var(--fs-label)/1 var(--mono); color: var(--text); white-space: nowrap; }
+
+/* ---------- grips: a handle on the picture for the view's main quantity (FieldStage.setGrip) ---------- */
+.fs-grip { position: absolute; z-index: 3; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: var(--r-pill);
+  background: var(--bg); border: 2px solid var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); cursor: grab; touch-action: none;
+  transition: transform .12s ease, box-shadow .12s ease; }
+.fs-grip:hover, .fs-grip.on { transform: scale(1.25); background: var(--accent); box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 28%, transparent); }
+.fs-grip.on { cursor: grabbing; }
+.fs-grip[data-axis=y] { cursor: ns-resize; }
+.fs-grip[hidden] { display: none; }
+
 /* ---------- narrow ---------- */
 @media (max-width: 760px) {
   /* the page scrolls as a whole, so the top bar scrolls away instead of holding a third of the screen */

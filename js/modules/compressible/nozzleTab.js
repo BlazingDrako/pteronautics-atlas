@@ -38,6 +38,8 @@ export function nozzleTab({ keep = o => o } = {}) {
   const jump = h('div', { class: 'row', style: { flexWrap: 'wrap', gap: '4px', marginBottom: '10px' } });
   const jb = (txt, tip, fn) => { const b = h('button', { class: 'btn sm', title: tip }, txt); b.addEventListener('click', fn); jump.append(b); return b; };
   const bump = (v) => { S.pb = Math.min(0.999, Math.max(0.0011, v)); pbS.set(S.pb); altFromPb(); update(); };
+  let bumpT = 0;
+  const bumpTo = (v, final) => { const now = performance.now(); if (final || now - bumpT > 40) { bumpT = now; bump(v); } else { S.pb = Math.min(0.999, Math.max(0.0011, v)); stage.placeGrip(); } };
   jb('1st crit.', 'Just choked: sonic throat, subsonic exit', () => bump(last.crit.p1 * 0.9999));
   jb('Shock', 'A normal shock halfway down the divergent section', () => bump(0.5 * (last.crit.p1 + last.crit.p2)));
   jb('2nd crit.', 'Normal shock sitting at the exit plane', () => bump(last.crit.p2 * 0.999));
@@ -80,7 +82,7 @@ export function nozzleTab({ keep = o => o } = {}) {
   const insCard = h('div', { class: 'plot-card' }, h('div', { class: 'plot-head' }, h('h4', {}, 'What you\'re seeing')), insEl);
   const resCard = card('Results', 'Exit state and performance from quasi-1D theory, with the divergence factor λ applied to the momentum thrust.');
   const resEl = h('div', { class: 'cf-res' }); resCard.append(resEl);
-  main.append(h('div', { class: 'row', style: { flexWrap: 'wrap' } }, badge, h('div', { class: 'hint', style: { margin: 0 } }, 'Drag the back-pressure slider or use the regime buttons.')), metrics.el, stageWrap, regBar,
+  main.append(h('div', { class: 'row', style: { flexWrap: 'wrap' } }, badge, h('div', { class: 'hint', style: { margin: 0 } }, 'Drag the back-pressure slider or the handle at the exit, or use the regime buttons.')), metrics.el, stageWrap, regBar,
     h('div', { class: 'plots' }, pCard, mCard), h('div', { class: 'cf-grid2' }, resCard, insCard), cfCard);
 
   let last = null;
@@ -97,6 +99,7 @@ export function nozzleTab({ keep = o => o } = {}) {
   function update() {
     if (PLUG_TYPES.includes(S.type)) {
       const css = getComputedStyle(document.documentElement);
+      stage.setGrip(null);
       last = plugUpdate(S, { stage, metrics, badge, regBar, pPlot, mPlot, cfPlot, resEl, insEl, meHint, pbHint, insightsList, col: v => css.getPropertyValue(v).trim() });
       return;
     }
@@ -195,6 +198,12 @@ export function nozzleTab({ keep = o => o } = {}) {
     insightsList(insEl, ins);
     // ---- stage scene ----
     stage.setScene(makeScene(geo, flow, jet, md, Re, peb, g));
+    // the back pressure is a handle just past the exit, drawn at a height across the exit of log pb/p₀ (0.001 at the
+    // lower lip, 1 at the upper). Raise it and the shock walks into the nozzle.
+    const yOf = pb => -Re + (Math.log10(pb) + 3) / 3 * 2 * Re;
+    stage.setGrip({ title: 'Drag up or down to set the back pressure pb/p₀', axis: 'y', at: () => ({ x: geo.xe + 0.18 * Re, y: yOf(S.pb) }),
+      // the scene rescales as the plume grows, so the drag is relative: one decade of pb per 120 px, up = higher
+      drag: (x, y, final, start, px) => { if (start.pb0 == null) start.pb0 = S.pb; bumpTo(start.pb0 * 10 ** (-px.dy / 120), final); } });
   }
 
   function paintRegBar(flow) {

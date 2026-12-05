@@ -52,9 +52,11 @@ export function wavesTab(shell) {
   const layerUI = stageLayers(stage);
 
   // ---- model switch: exact theory vs live CFD ----
-  const modelSeg = segmented([{ value: 'theory', label: 'Theory (exact / linear)' }, { value: 'cfd', label: 'Live CFD (Euler)' }], 'theory', v => { S.model = v; S.running = true; update(); });
+  const modelSeg = segmented([{ value: 'theory', label: 'Theory (exact / linear)' }, { value: 'cfd', label: 'Live CFD (Euler)' }], S.model || 'theory', v => { S.model = v; S.running = true; update(); });
+  modelSeg.el.setAttribute('aria-label', 'View');
   const runBtn = h('button', { class: 'btn sm', type: 'button' }), resetBtn = h('button', { class: 'btn sm', type: 'button', title: 'Restart from uniform flow' }, icon('reset', 14), 'Restart');
   const resSel = select([{ value: '260', label: 'Coarse grid' }, { value: '420', label: 'Medium grid' }, { value: '640', label: 'Fine grid' }, { value: '900', label: 'Very fine grid' }], String(S.res), v => { S.res = +v; startCFD(); }, { style: { width: 'auto' } });
+  resSel.setAttribute('aria-label', 'View');
   const overlayT = toggle('Theory overlay', true, v => stage.setLayers({ waves: v }), { tip: 'Dashed lines show where exact theory puts the shocks and expansion fans, for comparison with the CFD solution.' });
   const cfdStatus = h('span', { class: 'hint', style: { margin: 0 } });
   const paintRun = () => runBtn.replaceChildren(icon(S.running ? 'pause' : 'play', 14), S.running ? 'Pause' : 'Run');
@@ -119,6 +121,28 @@ export function wavesTab(shell) {
   function syncSliders() {
     scSel.value = S.id; mS.set(S.M); aS.set(S.angle ?? 10); alS.set(S.alpha ?? 0); thS.set(S.thick ?? 0.08);
   }
+  // the body is a handle: drag the ramp, the corner or the wedge's shoulder to set the angle, the diamond's trailing
+  // edge to pitch it. Theory follows the pointer; live CFD restarts when you let go.
+  const DEGR = Math.PI / 180;
+  const setAngle = (v, final) => {
+    v = Math.round(Math.min(45, Math.max(0, v)) * 10) / 10;
+    S.angle = v; aS.set(v);
+    if (final || S.model !== 'cfd') update(); else stage.placeGrip();
+  };
+  const setAlpha = (v, final) => {
+    v = Math.round(Math.min(15, Math.max(-15, v)) * 10) / 10;
+    S.alpha = v; alS.set(v);
+    if (final || S.model !== 'cfd') update(); else stage.placeGrip();
+  };
+  function gripFor(id) {
+    const th = () => S.angle * DEGR;
+    if (id === 'ramp') return { title: 'Drag to change the turning angle θ', at: () => ({ x: 3 * Math.cos(th()), y: 3 * Math.sin(th()) }), drag: (x, y, f) => setAngle(Math.atan2(y, Math.max(0.05, x)) / DEGR, f) };
+    if (id === 'corner') return { title: 'Drag to change the turning angle θ', at: () => ({ x: 3 * Math.cos(th()), y: -3 * Math.sin(th()) }), drag: (x, y, f) => setAngle(Math.atan2(-y, Math.max(0.05, x)) / DEGR, f) };
+    if (id === 'wedge') return { title: 'Drag to change the wedge half-angle', at: () => ({ x: 1, y: Math.tan(th()) }), drag: (x, y, f) => setAngle(Math.atan2(y, Math.max(0.05, x)) / DEGR, f) };
+    if (id === 'diamond') return { title: 'Drag to change the angle of attack α', at: () => ({ x: Math.cos(S.alpha * DEGR), y: -Math.sin(S.alpha * DEGR) }), drag: (x, y, f) => setAlpha(-Math.atan2(y, Math.max(0.05, x)) / DEGR, f) };
+    return null;
+  }
+
   function update() {
     const id = S.id;
     const sc = SCENARIOS.find(s => s.id === id);
@@ -149,6 +173,7 @@ export function wavesTab(shell) {
     stage.setLayers({ waves: cfdOn ? overlayT.get() : true });
     if (cfdOn) { clearTimeout(cfdTimer); stage.setScene(cfdScene()); cfdStatus.textContent = 'starting…'; cfdTimer = setTimeout(startCFD, 180); }
     else stage.setScene(res.scene);
+    stage.setGrip(gripFor(id));
     metrics.set([{ k: 'M∞', v: S.M.toFixed(3), s: S.M < 1 ? 'subsonic' : S.M < 1.2 ? 'transonic/low supersonic' : S.M < 5 ? 'supersonic' : 'hypersonic' }, ...res.metrics].slice(0, 7));
     refreshTable();
     show(tableCard, id !== 'cone');

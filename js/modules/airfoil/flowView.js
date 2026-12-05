@@ -277,6 +277,7 @@ export class FlowView {
     if (this.layers.arrows) this.drawPressureArrows(g, res, S);
     if (this.layers.forces) this.drawForces(g, res, S);
     if (this.layers.markers) this.drawMarkers(g, res, S);
+    if (this.onFlap) this.drawFlapGrip(g, res, S);
     this.drawScale(g);
   }
 
@@ -368,6 +369,34 @@ export class FlowView {
     const fl = 46;
     arrow(g, fx0, fy0, fx0 + Math.cos(a) * fl, fy0 - Math.sin(a) * fl, cssVar('--text-2'), 2, 8);
     label(g, `V∞  α = ${res.alpha.toFixed(2)}°`, fx0, fy0 + 16, cssVar('--text-2'));
+  }
+
+  // the trailing edge is the flap's handle: a ring the owner wires with onFlap/getFlap
+  tePoint() { const f = this.res?.foil; return f ? [f.x[0], f.z[0]] : null; }
+  hingePoint() {
+    const res = this.res; if (!res?.foil) return null;
+    if (res.flapHinge) return res.flapHinge;
+    const xh = this.getFlap ? this.getFlap().xh : 0.75, f = res.foil;
+    let up = null, lo = null;   // the surface points either side of the hinge, upper and lower
+    for (let i = 1; i < f.x.length; i++) {
+      if ((f.x[i - 1] - xh) * (f.x[i] - xh) > 0) continue;
+      const t = (xh - f.x[i - 1]) / ((f.x[i] - f.x[i - 1]) || 1), z = f.z[i - 1] + t * (f.z[i] - f.z[i - 1]);
+      if (up === null || z > up) up = z;
+      if (lo === null || z < lo) lo = z;
+    }
+    return [xh, up === null ? 0 : (up + lo) / 2];
+  }
+  drawFlapGrip(g, res, S) {
+    const te = this.tePoint(); if (!te) return;
+    const [X, Y] = S(te[0], te[1]), on = this.flapping || this.flapHover;
+    g.lineWidth = 2; g.strokeStyle = cssVar('--accent');
+    g.fillStyle = on ? cssVar('--accent') : cssVar('--bg');
+    g.beginPath(); g.arc(X, Y, on ? 7 : 6, 0, 2 * Math.PI); g.fill(); g.stroke();
+  }
+  hitTE(X, Y) {
+    const te = this.onFlap && this.tePoint(); if (!te) return false;
+    const [tx, ty] = this.toScreen(te[0], te[1]);
+    return Math.hypot(X - tx, Y - ty) < 12;
   }
 
   drawMarkers(g, res, S) {
@@ -470,12 +499,18 @@ export class FlowView {
       this.userMoved = true;
       this.onViewChange(false);
     }, { passive: false });
-    let drag = null, pitch = null;
+    let drag = null, pitch = null, flap = null;
     const local = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     // the foil itself is a handle: drag it to pitch about the quarter chord (the owner sets onPitch/getAlpha)
     const angleAt = e => { const [wx, wz] = this.toWorld(...local(e)); return [Math.atan2(wz, wx - 0.25) * 180 / Math.PI, Math.hypot(wx - 0.25, wz)]; };
     c.addEventListener('pointerdown', e => {
       c.setPointerCapture(e.pointerId);
+      if (this.hitTE(...local(e))) {
+        const hp = this.hingePoint(), [wx, wz] = this.toWorld(...local(e));
+        flap = { hp, e0: this.getFlap().eta, th0: Math.atan2(wz - hp[1], wx - hp[0]) * 180 / Math.PI, last: null };
+        this.flapping = true; this.stage.classList.add('pitching'); this.readout.style.display = 'none'; this.drawOverlay();
+        return;
+      }
       if (this.onPitch && this.hitFoil(...local(e))) {
         const [th, r] = angleAt(e);
         pitch = { a0: this.getAlpha ? this.getAlpha() : this.res?.alpha || 0, th0: th, y0: e.clientY, near: r < 0.12, last: null };
@@ -485,6 +520,13 @@ export class FlowView {
       drag = { x: e.clientX, y: e.clientY, cx: this.view.cx, cz: this.view.cz }; c.style.cursor = 'grabbing';
     });
     c.addEventListener('pointermove', e => {
+      if (flap) {
+        const [wx, wz] = this.toWorld(...local(e));
+        let d = flap.th0 - Math.atan2(wz - flap.hp[1], wx - flap.hp[0]) * 180 / Math.PI;
+        d = ((d + 540) % 360) - 180;
+        flap.last = flap.e0 + d; this.onFlap(flap.last, false);
+        return;
+      }
       if (pitch) {
         let d;
         if (pitch.near) d = (pitch.y0 - e.clientY) * 0.1;
@@ -502,6 +544,8 @@ export class FlowView {
       }
       this.showReadout(e);
     });
+    const endFlap = () => { if (!flap) return; const v = flap.last; flap = null; this.flapping = false; this.stage.classList.remove('pitching'); if (v != null) this.onFlap(v, true); else this.drawOverlay(); };
+    c.addEventListener('pointerup', endFlap); c.addEventListener('pointercancel', endFlap);
     const endPitch = () => { if (!pitch) return; const a = pitch.last; pitch = null; this.stage.classList.remove('pitching'); if (a != null) this.onPitch(a, true); };
     c.addEventListener('pointerup', () => { endPitch(); if (drag) { drag = null; c.style.cursor = 'grab'; this.onViewChange(true); } });
     c.addEventListener('pointercancel', endPitch);
@@ -528,6 +572,9 @@ export class FlowView {
     const res = this.res; if (!res || !res.ok) return;
     const r = this.oCanvas.getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top;
     const [x, z] = this.toWorld(X, Y);
+    const onTE = this.hitTE(X, Y);
+    if (onTE !== !!this.flapHover) { this.flapHover = onTE; this.drawOverlay(); }
+    if (onTE) { this.oCanvas.style.cursor = 'pointer'; this.readout.textContent = 'Drag to deflect the flap'; return this.placeReadout(X, Y); }
     const onFoil = this.onPitch && this.hitFoil(X, Y);
     this.oCanvas.style.cursor = onFoil ? 'pointer' : 'grab';
     if (onFoil) { this.readout.textContent = 'Drag to change α'; return this.placeReadout(X, Y); }

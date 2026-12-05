@@ -7,6 +7,7 @@ import * as R from '../../solvers/rocket.js';
 import * as TH from '../../solvers/thermo.js';
 import { store, schedule, loadEngine, preset, bound, metricsGrid, insightsList, card, fmt, put, resultRows, G0, kN, klbf, bar, len, REGIMES, propLabel } from './common.js';
 import { EngineView, VIEW_MODES } from './engineView.js';
+import { skyStrip } from '../../lib/sky.js';
 import { sendTo, sendSection } from '../../lib/send.js';
 
 export function designTab(shell) {
@@ -20,6 +21,10 @@ export function designTab(shell) {
   vcard.querySelector('.plot-head').append(h('div', { class: 'grow' }), modeSeg.el);
   const regime = h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', marginBottom: '8px' } });
   vcard.append(regime, view.el);
+  // drag the rocket up the sky strip on the picture: the plume reshapes for the ambient pressure at that altitude
+  let altField = null;
+  const sky = skyStrip({ max: 100, value: S.alt || 0, label: 'Altitude for the plume', onInput: v => { S.alt = v; if (altField) altField.set(v); paint(); } });
+  view.el.append(sky.el);
   const sizeCard = card('Sizing', 'Throat area from the thrust requirement: At = F / (CF·Pc). Chamber volume from the characteristic length: Vc = L*·At. Contraction ratio from the Huzel & Huang correlation unless set by hand.');
   const sizeEl = h('div', { class: 'cf-res' }); sizeCard.append(sizeEl);
   const cmpCard = card('Compared with the real engine', 'Published values (approximate, from manufacturer and NASA data). The model is an ideal infinite-area combustor scaled by the c* and nozzle efficiencies on the left; a gas-generator cycle also dumps turbine exhaust at low Isp.');
@@ -89,7 +94,8 @@ export function designTab(shell) {
       bound(S, 'etaN', 'Nozzle efficiency', 0.9, 1, { step: 0.001, digits: 3, onInput: changed, tip: 'Boundary-layer drag and finite-rate chemistry losses on the momentum thrust, on top of divergence. Typically 0.97–0.99.' }),
       toggle('Frozen composition in the nozzle', S.frozen, v => { S.frozen = v; changed(); }, { tip: 'Frozen: the composition stays as it left the chamber (no recombination; lower bound on Isp). Equilibrium: infinitely fast chemistry (upper bound). Real engines lie between, closer to equilibrium at high Pc.' }).el);
     const secA = section('Ambient');
-    put(secA.body, bound(S, 'alt', 'Altitude for the plume', 0, 100, { step: 0.1, digits: 1, unit: 'km', onInput: () => paint(), tip: 'Ambient pressure from the US Standard Atmosphere (vacuum above 86 km). Changes the plume shape and the thrust shown, not the design.' }));
+    altField = bound(S, 'alt', 'Altitude for the plume', 0, 100, { step: 0.1, digits: 1, unit: 'km', onInput: v => { sky.set(v); paint(); }, tip: 'Ambient pressure from the US Standard Atmosphere (vacuum above 86 km). Changes the plume shape and the thrust shown, not the design. The sky strip on the picture sets it too.' });
+    put(secA.body, altField);
     controls.replaceChildren(secE.el, secP.el, secC.el, secN.el, secA.el, sendSec);
   };
   const bestOF = () => {
@@ -105,6 +111,7 @@ export function designTab(shell) {
   const paint = () => {
     if (store.err) { status.textContent = 'Could not solve: ' + store.err.message; return; }
     const D = store.D; if (!D) return;
+    sky.set(S.alt);
     const pa = R.ambient(S.alt * 1000), pf = D.perf(pa);
     const ofst = TH.stoichOF(S.fuel, S.ox);
     status.textContent = `${propLabel(S.ox)} / ${propLabel(S.fuel)} · O/F ${S.of.toFixed(2)} (φ = ${(ofst / S.of).toFixed(2)}, ${S.of < ofst ? 'fuel-rich' : 'oxidizer-rich'}) · ${S.frozen ? 'frozen' : 'equilibrium'} expansion · solved in ${store.ms.toFixed(0)} ms`;

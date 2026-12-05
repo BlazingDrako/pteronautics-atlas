@@ -180,7 +180,21 @@ export const cfdModule = {
     const ov = h('canvas', { class: 'fs-ov' });
     const hud = h('div', { class: 'fs-hud' });
     const legend = h('div', { class: 'legend fs-legend' });
-    const stage = h('div', { class: 'stage fs-stage' }, canvas, ov, hud, legend);
+    const box = h('div', { class: 'fs-box' }, canvas, ov, hud, legend);
+    const stage = h('div', { class: 'stage fs-stage' }, box);
+    // a scene: full screen in the deck (js/lib/deck.js). The tunnel keeps its shape, so it is fitted into the open part
+    // of the stage (clear of the inputs, the title bar and the readouts); the mouse maps through the canvas itself.
+    stage.dataset.fill = '';
+    let fillIns = null;
+    const fitBox = () => {
+      if (!fillIns || !geo) { box.removeAttribute('style'); return; }
+      const W = stage.clientWidth, H = stage.clientHeight, I = fillIns, pad = 12;
+      const fw = Math.max(100, W - I.l - I.r - 2 * pad), fh = Math.max(80, H - I.t - I.b - 2 * pad), a = geo.nx / geo.ny;
+      const w = Math.min(fw, fh * a), hh = w / a;
+      Object.assign(box.style, { inset: 'auto', left: `${I.l + pad + (fw - w) / 2}px`, top: `${I.t + pad + (fh - hh) / 2}px`, width: `${w}px`, height: `${hh}px` });
+    };
+    stage.__setInsets = ins => { fillIns = ins; fitBox(); };
+    new ResizeObserver(fitBox).observe(stage);
     const insEl = h('div');
     const insCard = h('div', { class: 'plot-card' }, h('div', { class: 'plot-head' }, h('h4', {}, 'What you\'re seeing')), insEl);
     const measure = createMeasure({ solver: () => solver, geo: () => geo, U: U_LAT, refL: () => refL(), sym: () => S.scene.sym, scene: () => S.scene });
@@ -281,7 +295,7 @@ export const cfdModule = {
     function startFlow() {
       if (!solver) return;
       const { nx, ny } = geo;
-      stage.style.aspectRatio = `${nx} / ${ny}`;
+      stage.style.aspectRatio = `${nx} / ${ny}`; fitBox();
       stage.style.width = nx / ny < 2 ? `min(100%, ${(70 * nx / ny).toFixed(1)}vh)` : '';
       stage.style.alignSelf = nx / ny < 2 ? 'center' : '';
       solver.setup({ nx, ny, U: U_LAT, inflow: sc.inflow ?? U_LAT, tau: tauNow(), cs: S.turb ? CS : 0, bc: sc.bc, lid: sc.lid || [0, 0], force: forceNow(),
@@ -444,7 +458,7 @@ export const cfdModule = {
       };
     }
     function size() {
-      const dpr = Math.min(devicePixelRatio || 1, 2), r = stage.getBoundingClientRect();
+      const dpr = Math.min(devicePixelRatio || 1, 2), r = box.getBoundingClientRect();
       const w = Math.max(1, Math.round(r.width * dpr)), hh = Math.max(1, Math.round(r.height * dpr));
       if (canvas.width !== w || canvas.height !== hh) { canvas.width = w; canvas.height = hh; }
       if (ov.width !== w || ov.height !== hh) { ov.width = w; ov.height = hh; }

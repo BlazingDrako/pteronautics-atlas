@@ -79,7 +79,12 @@ export class EngineView {
     this.g = this.cv.getContext('2d');
     this.t = 0; this.parts = []; this.running = false; this.hover = null;
     new ResizeObserver(() => this.draw()).observe(this.el);
-    this.cv.addEventListener('mousemove', e => { const r = this.cv.getBoundingClientRect(); this.mouse = [e.clientX - r.left, e.clientY - r.top]; this.pick(); });
+    this.cv.addEventListener('mousemove', e => { const r = this.cv.getBoundingClientRect(); this.mouse = [e.clientX - r.left, e.clientY - r.top]; this.pick(); this.cv.style.cursor = this.hover ? 'pointer' : ''; });
+    // click a station to select it (the owner shows it elsewhere too, through onSelect); click it again to clear
+    this.selected = null;
+    this.cv.addEventListener('click', e => { const r = this.cv.getBoundingClientRect(); this.mouse = [e.clientX - r.left, e.clientY - r.top]; this.pick(); if (!this.hover) return; this.select(this.hover === this.selected ? null : this.hover); this.onSelect && this.onSelect(this.selected); });
+    // a scene: shown full screen by the deck, which says what floats over it (js/lib/deck.js)
+    this.el.dataset.fill = ''; this.el.__setInsets = ins => { this.ins = ins; this.draw(); };
     this.cv.addEventListener('mouseleave', () => { this.mouse = null; this.hover = null; this.tip.style.display = 'none'; });
     addEventListener('themechange', () => this.draw());
   }
@@ -126,13 +131,15 @@ export class EngineView {
       if (p.x > x1 + 0.03) { p.x = p.d.pts[0][0]; p.f = 0.08 + Math.random() * 0.84; }
     }
   }
+  select(id) { this.selected = id || null; if (!this.running) this.draw(); }
   frame() {
-    const W = this.el.clientWidth, H = this.el.clientHeight, pad = 28;
+    const W = this.el.clientWidth, H = this.el.clientHeight, pad = 28, I = this.ins || {};
+    const l = I.l || 0, r = I.r || 0, top = I.t || 0, bot = I.b || 0, Wf = Math.max(160, W - l - r), Hf = Math.max(140, H - top - bot);
     const rmax = this.geo.rmax * 1.08;
-    const sx = x => pad + (x + 0.03) / 1.09 * (W - 2 * pad);
-    const sc = Math.min((H / 2 - 24) / rmax, (W - 2 * pad) / 1.09 * 0.55);
-    const cy = H / 2 + 6;
-    return { W, H, sx, sy: (r, side) => cy - side * r * sc, cy, sc };
+    const sx = x => l + pad + (x + 0.03) / 1.09 * (Wf - 2 * pad);
+    const sc = Math.min((Hf / 2 - 24) / rmax, (Wf - 2 * pad) / 1.09 * 0.55);
+    const cy = top + Hf / 2 + 6;
+    return { W, H, sx, sy: (r, side) => cy - side * r * sc, cy, sc, top, bot };
   }
   draw() {
     if (!this.res) return;
@@ -248,12 +255,13 @@ export class EngineView {
     this.stX = [];
     for (const [id, x] of Object.entries(geo.st)) {
       if (!this.byId[id]) continue;
-      const low = id === '19', X = sx(x), Y = low ? F.H - 14 : 14;
-      g.strokeStyle = cssVar('--text-3'); g.setLineDash([2, 3]); g.lineWidth = 1; g.beginPath(); g.moveTo(X, low ? 30 : Y + 8); g.lineTo(X, low ? Y - 8 : F.H - 30); g.stroke(); g.setLineDash([]);
-      const on = this.hover === id;
-      g.fillStyle = on ? cssVar('--accent') : cssVar('--bg-elev'); g.strokeStyle = cssVar('--accent'); g.lineWidth = 1.3;
-      g.beginPath(); g.arc(X, Y, 9, 0, 2 * Math.PI); g.fill(); g.stroke();
-      g.fillStyle = on ? '#fff' : cssVar('--accent'); g.fillText(id, X, Y + 0.5);
+      const low = id === '19', X = sx(x), Y = low ? F.H - F.bot - 14 : F.top + 14, sel = this.selected === id;
+      g.strokeStyle = sel ? cssVar('--hl') : cssVar('--text-3'); g.setLineDash(sel ? [] : [2, 3]); g.lineWidth = sel ? 1.6 : 1;
+      g.beginPath(); g.moveTo(X, low ? F.top + 30 : Y + 8); g.lineTo(X, low ? Y - 8 : F.H - F.bot - 30); g.stroke(); g.setLineDash([]);
+      const on = this.hover === id || sel, col = sel ? cssVar('--hl') : cssVar('--accent');
+      g.fillStyle = on ? col : cssVar('--bg-elev'); g.strokeStyle = col; g.lineWidth = sel ? 2 : 1.3;
+      g.beginPath(); g.arc(X, Y, sel ? 10.5 : 9, 0, 2 * Math.PI); g.fill(); g.stroke();
+      g.fillStyle = on ? cssVar('--bg') : col; g.fillText(id, X, Y + 0.5);
       this.stX.push([id, X]);
     }
   }

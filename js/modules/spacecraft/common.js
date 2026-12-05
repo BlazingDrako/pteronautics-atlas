@@ -26,6 +26,8 @@ export class AttitudeView {
     const up = () => { drag = null; this.cv.style.cursor = 'grab'; };
     this.cv.addEventListener('pointerup', up); this.cv.addEventListener('pointercancel', up);
     this.ro = new ResizeObserver(() => this.draw()); this.ro.observe(this.el);
+    // a scene: shown full screen by the deck, which says what floats over it (js/lib/deck.js)
+    this.el.dataset.fill = ''; this.el.__setInsets = ins => { this.ins = ins; this.draw(); };
     this.onTheme = () => this.draw(); addEventListener('themechange', this.onTheme);
   }
   // data: { q, size [hx,hy,hz], H (inertial vector, any scale), trail [[x,y,z]...] inertial unit points, ghost q, labels }
@@ -39,7 +41,8 @@ export class AttitudeView {
     const g = this.g; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const c = n => cssVar(n);
     const { az, el } = this.cam, ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
-    const S = Math.min(W, H) * 0.27, cx = W / 2, cy = H / 2 + 6;
+    const I = this.ins || {}, Wf = Math.max(120, W - (I.l || 0) - (I.r || 0)), Hf = Math.max(100, H - (I.t || 0) - (I.b || 0));
+    const S = Math.min(Wf, Hf) * 0.27, cx = (I.l || 0) + Wf / 2, cy = (I.t || 0) + Hf / 2 + 6;
     // world (z up) → camera: turn about z by az, tilt by el; screen x right, y down, depth toward the viewer
     const P = v => { const x1 = ca * v[0] - sa * v[1], y1 = sa * v[0] + ca * v[1], z1 = v[2]; const y2 = ce * y1 - se * z1, z2 = se * y1 + ce * z1; return [cx + S * x1, cy - S * z2, -y2]; };
     const arrow = (v, col, lab, w = 2) => {

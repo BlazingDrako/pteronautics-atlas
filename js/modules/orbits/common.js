@@ -88,6 +88,8 @@ export function orbitControls({ onChange, angles = ['i', 'raan', 'argp', 'nu'], 
     el: h('div', {}, sec.el, presetSec.el),
     sync() { build(); },
     setNu(v) { if (sl.nu) sl.nu.set(v); },
+    // the size changed elsewhere (the apsis handles on the 3-D view): move the size sliders to match
+    setSize() { if (sl.hp) { sl.hp.set(S.hp); sl.ha.set(S.ha); } else if (sl.a) { const el = elOf(S); sl.a.set(el.a / 1e3); sl.e.set(el.e); } },
   };
 }
 export const fmtAlt = v => (v >= 1e5 ? Math.round(v).toLocaleString('en-US') : v >= 100 ? v.toFixed(0) : v.toFixed(1));

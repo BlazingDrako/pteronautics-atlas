@@ -45,6 +45,9 @@ export class StructureEditor {
     this.toolbar.append(sep(), undo, redo, fit);
     this.setTool('select');
     new ResizeObserver(() => { if (!this.fitted && this.store.model.nodes.length) this.fit(); this.draw(); }).observe(this.stage);
+    // a scene: shown full screen by the deck, which says what floats over it (js/lib/deck.js); refit into the open part
+    this.stage.dataset.fill = '';
+    this.stage.__setInsets = ins => { this.ins = ins; this.fit(); this.draw(); };
     addEventListener('themechange', () => this.draw());
     this.bind();
   }
@@ -70,7 +73,7 @@ export class StructureEditor {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const n of ns) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
     const span = Math.max(x1 - x0, y1 - y0, 0.5);
-    const narrow = W < 600, padL = narrow ? 66 : 110, padR = narrow ? 30 : 100, padT = 80, padB = 90;
+    const I = this.ins || {}, narrow = W < 600, padL = (narrow ? 66 : 110) + (I.l || 0), padR = (narrow ? 30 : 100) + (I.r || 0), padT = 80 + (I.t || 0), padB = 90 + (I.b || 0);
     this.scale = Math.min((W - padL - padR) / Math.max(x1 - x0, span * 0.25), (H - padT - padB) / Math.max(y1 - y0, span * 0.25));
     this.ox = padL + (W - padL - padR - (x1 - x0) * this.scale) / 2 - x0 * this.scale;
     this.oy = padT + (H - padT - padB - (y1 - y0) * this.scale) / 2 + y1 * this.scale;

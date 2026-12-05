@@ -19,6 +19,7 @@ import { materialsModule } from './modules/materials/index.js';
 import { launchModule } from './modules/launch/index.js';
 import { spacecraftModule } from './modules/spacecraft/index.js';
 import { PREVIEWS } from './previews.js';
+import { runScenes } from './lib/homeScenes.js';
 import { watchViews } from './lib/export.js';
 import { initSearch, openSearch, searchShortcut } from './lib/search.js';
 import { loadSkin, setSkin, currentSkin, toggleSkinMenu, initEggs, flyby } from './lib/eggs.js';
@@ -166,21 +167,52 @@ function renderHome() {
   const section = (title, list, extra) => h('section', { class: 'home-section' + (extra || '') },
     h('div', { class: 'home-section-head' }, h('h2', {}, title), h('span', {}, list.length + (list.length === 1 ? ' tool' : ' tools'))),
     h('div', { class: 'cards' }, ...list.map(card)));
+  // one full-screen band per discipline, SpaceX style: a live scene behind the discipline's name, its tools below
+  const scenes = [];
+  const band = (g, k) => {
+    const meta = BANDS[g] || { scene: 'ref', line: '' }, list = live.filter(m => m.group === g), cv = h('canvas', { class: 'home-band-scene', 'aria-hidden': 'true' });
+    scenes.push([cv, meta.scene]);
+    return h('section', { class: 'home-band', id: 'band-' + g.toLowerCase() },
+      h('div', { class: 'home-band-stage' }, cv,
+        h('div', { class: 'home-band-title' },
+          h('span', { class: 'home-band-n' }, String(k + 1).padStart(2, '0') + ' / ' + String(groups.length).padStart(2, '0')),
+          h('h2', {}, g), h('p', {}, meta.line),
+          h('div', { class: 'home-band-tools' }, ...list.map(m => h('a', { class: 'home-band-link', href: '#/' + m.id }, m.title, icon('arrow-right', 14)))))),
+      h('div', { class: 'home-inner home-band-cards' },
+        h('div', { class: 'home-section-head' }, h('h2', {}, g), h('span', {}, list.length + (list.length === 1 ? ' tool' : ' tools'))),
+        h('div', { class: 'cards' }, ...list.map(card))));
+  };
   const browse = h('a', { class: 'btn hero-btn', href: '#tools' }, 'Browse tools');
   browse.addEventListener('click', e => { e.preventDefault(); view.querySelector('#tools')?.scrollIntoView({ behavior: 'smooth' }); });
-  view.append(h('div', { class: 'home' },
+  const jump = h('nav', { class: 'home-jump', 'aria-label': 'Disciplines' }, ...groups.map(g => {
+    const a = h('a', { href: '#band-' + g.toLowerCase() }, g);
+    a.addEventListener('click', e => { e.preventDefault(); view.querySelector('#band-' + g.toLowerCase())?.scrollIntoView({ behavior: 'smooth' }); });
+    return a;
+  }));
+  const home = h('div', { class: 'home' },
     h('header', { class: 'home-hero' },
       h('div', { class: 'home-hero-art', 'aria-hidden': 'true', html: HERO_PLANE_SVG }),
       h('div', { class: 'home-hero-text' },
         h('span', { class: 'hero-pill' }, `${live.length} tools · free · runs in your browser`),
         h('h1', {}, 'Aerospace engineering ', h('span', { class: 'accent' }, 'you can see.')),
         h('p', {}, 'Professional-grade analysis tools with a visual to attach every concept to: watch pressure build on a wing, the boundary layer thicken and separate, shocks form and engines breathe.'),
-        h('div', { class: 'hero-actions' }, h('a', { class: 'btn primary hero-btn', href: '#/airfoil' }, 'Open Airfoil Lab', icon('arrow-right', 16)), browse))),
-    h('div', { class: 'home-inner', id: 'tools' },
-      ...groups.map(g => section(g, live.filter(m => m.group === g))),
-      planned.length ? section('Coming soon', planned, ' soon') : null,
-      h('footer', { class: 'home-credit' }, 'Made by Andrew Aguiar'))));
+        h('div', { class: 'hero-actions' }, h('a', { class: 'btn primary hero-btn', href: '#/airfoil' }, 'Open Airfoil Lab', icon('arrow-right', 16)), browse)),
+      jump),
+    h('div', { id: 'tools' }, ...groups.map(band)),
+    planned.length ? h('div', { class: 'home-inner' }, section('Coming soon', planned, ' soon')) : null,
+    h('div', { class: 'home-inner' }, h('footer', { class: 'home-credit' }, 'Made by Andrew Aguiar')));
+  view.append(home);
+  runScenes(home, scenes);
 }
+
+// what each discipline's band shows behind its name
+const BANDS = {
+  Aerodynamics: { scene: 'aero', line: 'Air bending round a wing, shocks standing off a wedge, flow you can paint into.' },
+  Propulsion: { scene: 'prop', line: 'Cycles, rockets, jets, rotors and the heat they have to shed, station by station.' },
+  Structures: { scene: 'struct', line: 'Beams, trusses and frames that bend where you push, and the materials that hold.' },
+  Flight: { scene: 'flight', line: 'From the atmosphere to orbit and back: flying, steering, launching, coming home.' },
+  Reference: { scene: 'ref', line: 'Every formula, solved for any of its variables and plotted against the rest.' },
+};
 
 // The logo plane, large, climbing across the home-page hero: a flickering exhaust flame and
 // speed streaks rushing past make it look like it is flying (all CSS; still when reduced motion is on)

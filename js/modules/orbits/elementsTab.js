@@ -63,6 +63,17 @@ export function elementsTab({ keep }) {
     h('div', { class: 'hint' }, 'The satellite moves by Kepler\'s equation: fast near periapsis, slow near apoapsis. 600× and 60× are real time sped up; the body turns beneath at its true rate.'));
 
   const ctl = orbitControls({ onChange: what => { if (what === 'nu') paintNow(); else { changed(); paint(); } } });
+  // drag periapsis or apoapsis on the picture: the altitude follows the pointer along the line of apsides
+  let apsisRaf = 0;
+  view.onApsis = (which, r, final) => {
+    const B = O.body(S.body), alt = Math.max(10, (r - B.R) / 1e3);
+    if (which === 'both') { S.hp = S.ha = alt; }
+    else if (which === 'peri') { S.hp = Math.min(alt, S.ha); }
+    else { S.ha = Math.max(alt, S.hp); }
+    S.preset = ''; ctl.setSize();
+    if (final) { cancelAnimationFrame(apsisRaf); apsisRaf = 0; changed(); paint(); }
+    else if (!apsisRaf) apsisRaf = requestAnimationFrame(() => { apsisRaf = 0; changed(); paint(); });
+  };
   controls.append(ctl.el, animSec.el);
 
   // ---- painting ----
