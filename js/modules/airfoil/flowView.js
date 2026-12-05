@@ -444,10 +444,10 @@ export class FlowView {
   }
 
   drawScale(g) {
-    // chord-length scale bar
+    // chord-length scale bar: bottom left, under the freestream arrow (the bottom-right corner is cut by the stage edge)
     const s = this.view.scale, target = 120 * s;
     const p = 10 ** Math.floor(Math.log10(target)), m = target / p, step = (m < 2 ? 1 : m < 5 ? 2 : 5) * p;
-    const px = step / s, x = this.W - px - 16, y = this.H - 14;
+    const px = step / s, x = 24, y = this.H - 22;
     g.strokeStyle = cssVar('--text-3'); g.lineWidth = 1.5;
     g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x, y); g.lineTo(x + px, y); g.lineTo(x + px, y - 4); g.stroke();
     label(g, `${+step.toPrecision(3)} c`, x + px / 2, y - 7, cssVar('--text-3'), 'center');
