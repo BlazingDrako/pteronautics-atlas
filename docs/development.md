@@ -156,7 +156,8 @@ Atlas is moving to one design language shared with Pteronautics Hangar (the "fli
 - **Home** is one continuous flight (`body.on-home`): the same bar floats along the top, one canvas
   fixed behind the page that `runFlight` (`js/lib/homeScenes.js`) draws from the scroll position u (a runway at sunset:
   the roll, rotation and climb → wing → turbofan → beam → rocket climbing past the Kármán line → equations among the stars →
-  orbit). Each stop is two screens of scrolling, shown one at a time: its words (fixed on screen, opacity set by
+  orbit). Home scrolls the window itself (a scrolling box inside the page would miss wheel turns over the fixed words), and
+  u = scrollY / (2 × screen height), so it moves from the first pixel. Each stop is two screens of scrolling, shown one at a time: its words (fixed on screen, opacity set by
   renderHome's `update`, which `runFlight` calls every frame with the scroll position) fade out before its scene leaves, there is a stretch of sky alone, then the next scene arrives
   and only then its words; tools are icon buttons (their description is the tooltip). Under a secret skin the sky takes its
   colours from the skin's tokens; otherwise Home forces dark. Discipline names come from `BANDS` in `js/app.js`;

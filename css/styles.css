@@ -1043,8 +1043,11 @@ select.select.fl-psel { width: auto; max-width: 220px; padding: 3px 6px; font-si
 .hf-flight { position: relative; z-index: 1; }
 /* each stop is two screens of scrolling; its words are fixed on screen and shown one stop at a time (renderHome's
    update sets their opacity), so one stop is fully gone before the next arrives */
+body.on-home .app { display: block; height: auto; }
+body.on-home main#view { overflow: visible; }
+.home.hf { height: auto; overflow: visible; }
 .hf-sec { height: 200vh; }
-.hf-end { height: 150vh; }
+.hf-end { height: 100vh; }
 .hf-sec-in { position: fixed; z-index: 1; top: 0; left: 0; width: min(820px, 100vw); height: 100vh; will-change: opacity, transform; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: var(--s7) var(--s6) calc(var(--s7) + 56px); max-width: 820px; }
 .hf-sec-in > * { max-width: 100%; }
 .hf-sec-in.off { visibility: hidden; pointer-events: none; }

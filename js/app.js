@@ -178,6 +178,7 @@ function route() {
   if (current && current.unmount) current.unmount();
   if (homeCleanup) { homeCleanup(); homeCleanup = null; }
   view.replaceChildren();
+  scrollTo(0, 0);
   const m = modules.find(m => m.id === id);
   document.body.classList.toggle('on-home', !m);
   if (!m) { current = null; renderHome(); return; }
@@ -194,9 +195,11 @@ function renderHome() {
   const groups = [...new Set(modules.map(m => m.group))];
   const pad = n => String(n).padStart(2, '0');
   // scroll a stop to the middle of its pinned stretch, where its scene is held
+  // Home scrolls the window itself (a scrolling box inside the page misses wheel turns over the fixed words);
+  // stop k sits at u = k, two screens of scrolling apart, starting from the very top
   const go = sel => {
-    const sec = view.querySelector(sel); if (!sec) return;
-    home.scrollTo({ top: sec.offsetTop + (sec.offsetHeight - home.clientHeight) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const k = [...view.querySelectorAll('.hf-sec')].findIndex(s => '#' + s.id === sel); if (k < 0) return;
+    scrollTo({ top: k * 2 * innerHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
   // a tool: a button with its icon and name; its one-line description is the tooltip
   const toolLink = m => m.status === 'live'
@@ -247,14 +250,10 @@ function renderHome() {
     h('main', { class: 'hf-flight' }, hero, ...groups.map(band), orbit), telem);
   view.append(home);
 
-  // u: which stop is in the middle of the screen, as a continuous number (1.5 = halfway from the first discipline to the second)
+  // u: where the flight is, as a continuous number (1.5 = halfway from the first discipline to the second); it moves
+  // from the first pixel of scrolling, two screens per stop
   const secs = [...home.querySelectorAll('.hf-sec')];
-  const getU = () => {
-    const c = home.scrollTop + home.clientHeight / 2, mids = secs.map(s => s.offsetTop + s.offsetHeight / 2);
-    if (c <= mids[0]) return 0;
-    for (let k = 0; k < mids.length - 1; k++) if (c < mids[k + 1]) return k + (c - mids[k]) / (mids[k + 1] - mids[k]);
-    return mids.length - 1;
-  };
+  const getU = () => Math.max(0, Math.min(secs.length - 1, scrollY / (2 * innerHeight)));
   const curve = (u, ys) => { const k = Math.min(ys.length - 2, Math.floor(u)), f = Math.min(1, u - k); return ys[k] + (ys[k + 1] - ys[k]) * f; };
   const n = stops.length - 1, at = (u, ys) => curve(u / n * (ys.length - 1), ys);
   const update = u => {
@@ -271,7 +270,7 @@ function renderHome() {
       const d = u - k, a = Math.max(0, Math.min(1, (0.36 - Math.abs(d)) / 0.24)), o = a * a * (3 - 2 * a);
       const inner = s.firstElementChild;
       inner.style.opacity = o.toFixed(3);
-      inner.style.transform = `translateY(${(-d * 70).toFixed(1)}px)`;
+      inner.style.transform = `translateY(${(-d * innerHeight * 0.9).toFixed(1)}px)`;   // drifts up as the page scrolls on
       inner.classList.toggle('off', o < 0.05);
     });
   };

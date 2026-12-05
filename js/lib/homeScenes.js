@@ -73,9 +73,9 @@ export function runFlight(root, cv, getU, onFrame) {
   const ro = new ResizeObserver(size); ro.observe(cv);
   const onTheme = () => { C = colors(); if (still) paint(4); };
   const onScroll = () => { if (still) paint(4); };
-  addEventListener('themechange', onTheme); root.addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('themechange', onTheme); addEventListener('scroll', onScroll, { passive: true });
   let raf = 0;
-  const stop = () => { cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('themechange', onTheme); root.removeEventListener('scroll', onScroll); };
+  const stop = () => { cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('themechange', onTheme); removeEventListener('scroll', onScroll); };
   if (!still) {
     const loop = now => {
       if (!root.isConnected) { stop(); return; }
