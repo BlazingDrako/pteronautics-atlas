@@ -30,7 +30,7 @@ function geometry(P) {
       st.push(['9', end]);
       return { ducts: [{ id: 'inlet', pts: inlet, st: [['0', 0], ['2', 0.09], ['13', 0.16]] }, { id: 'core', pts: core, st: st.slice(2) }, { id: 'bypass', pts: byp, st: [['13', 0.16], ['19', 0.62]] }],
         comps: [{ k: 'fan', x0: 0.10, x1: 0.13, rows: 1, duct: 'inlet' }, { k: 'comp', x0: 0.17, x1: 0.39, rows: 9 }, { k: 'burn', x0: 0.43, x1: 0.51 }, { k: 'turb', x0: 0.53, x1: 0.59, rows: 2 }, { k: 'turb', x0: 0.61, x1: 0.73, rows: 4 }],
-        st: { '2': 0.09, '13': 0.16, '3': 0.4, '4': 0.52, '45': 0.6, '5': 0.74, '9': end, '19': 0.62 }, rmax: 1, nacelle: [[0.0, 0.95], [0.16, 0.95], [0.45, 0.91], [0.62, 0.74]] };
+        st: { '2': 0.09, '13': 0.16, '3': 0.4, '4': 0.52, '45': 0.6, '5': 0.74, '9': end, '19': 0.62 }, rmax: 1, LD: 3.7, nacelle: [[0.0, 0.95], [0.16, 0.95], [0.45, 0.91], [0.62, 0.74]] };
     }
     end = 1.0;
     byp = [[0.16, 0.45, 0.93], [0.40, 0.42, 0.9], [0.74, 0.47, 0.78]];
@@ -40,13 +40,13 @@ function geometry(P) {
     st.push(['6A', 0.80]); if (ab) st.push(['7', 0.93]); st.push(['9', end]);
     return { ducts: [{ id: 'inlet', pts: inlet, st: [['0', 0], ['2', 0.09], ['13', 0.16]] }, { id: 'core', pts: core, st: st.slice(2) }, { id: 'bypass', pts: byp, st: [['13', 0.16], ['13', 0.74]] }],
       comps: [{ k: 'fan', x0: 0.10, x1: 0.13, rows: 1, duct: 'inlet' }, { k: 'comp', x0: 0.17, x1: 0.39, rows: 9 }, { k: 'burn', x0: 0.43, x1: 0.51 }, { k: 'turb', x0: 0.53, x1: 0.59, rows: 2 }, { k: 'turb', x0: 0.61, x1: 0.73, rows: 4 }, ...(ab ? [{ k: 'ab', x0: 0.86, x1: 0.93 }] : [])],
-      st: { '2': 0.09, '13': 0.16, '3': 0.4, '4': 0.52, '45': 0.6, '5': 0.74, '6A': 0.8, '7': 0.93, '9': end }, rmax: 1, nacelle: [[0.0, 0.95], [0.16, 0.95], [0.45, 0.91], [0.78, 0.8], [end, cd ? 0.62 : 0.56]] };
+      st: { '2': 0.09, '13': 0.16, '3': 0.4, '4': 0.52, '45': 0.6, '5': 0.74, '6A': 0.8, '7': 0.93, '9': end }, rmax: 1, LD: 3.7, nacelle: [[0.0, 0.95], [0.16, 0.95], [0.45, 0.91], [0.78, 0.8], [end, cd ? 0.62 : 0.56]] };
   }
   if (T === 'turboprop') {
     const core = [[0.10, 0.1, 0.3], [0.14, 0.13, 0.3], [0.38, 0.2, 0.24], [0.40, 0.12, 0.3], [0.52, 0.12, 0.3], [0.53, 0.16, 0.26], [0.72, 0.15, 0.34], [0.80, 0.0, 0.35], [0.86, 0, 0.36]];
     return { ducts: [{ id: 'core', pts: core, st: [['0', 0.1], ['2', 0.14], ['3', 0.38], ['4', 0.52], ['45', 0.62], ['5', 0.72], ['9', 0.86]] }],
       comps: [{ k: 'prop', x0: 0.04, x1: 0.05 }, { k: 'comp', x0: 0.15, x1: 0.37, rows: 6 }, { k: 'burn', x0: 0.41, x1: 0.51 }, { k: 'turb', x0: 0.53, x1: 0.61, rows: 2 }, { k: 'turb', x0: 0.63, x1: 0.71, rows: 2 }],
-      st: { '2': 0.14, '3': 0.38, '4': 0.52, '45': 0.62, '5': 0.72, '9': 0.86 }, rmax: 1.05 };
+      st: { '2': 0.14, '3': 0.38, '4': 0.52, '45': 0.62, '5': 0.72, '9': 0.86 }, rmax: 1.05, LD: 3.5 };
   }
   if (T === 'ramjet') {
     const cd = P.nozzle !== 'conv';
@@ -135,8 +135,8 @@ export class EngineView {
   frame() {
     const W = this.el.clientWidth, H = this.el.clientHeight, pad = 28, I = this.ins || {};
     const l = I.l || 0, r = I.r || 0, top = I.t || 0, bot = I.b || 0, Wf = Math.max(160, W - l - r), Hf = Math.max(140, H - top - bot);
-    // true-ish proportions: a turbofan is drawn about 2.2 times as long as its diameter, the slimmer turbojet, ramjet
-    // and scramjet longer and thinner (geo.LD); as large as fits, centred, and clear of the station markers above and below
+    // every engine at about the same scale (geo.LD: drawn length over the frame's height), so a turbofan or turboprop
+    // is no bigger on screen than a turbojet, ramjet or scramjet; as large as fits, centred, and clear of the station markers
     const rmax = this.geo.rmax * 1.08, LD = this.geo.LD || 2.2;
     const half = Math.max(30, Math.min(Hf / 2 - 52, (Wf - 2 * pad) / (2 * LD)));
     const Lpx = 2 * LD * half, x0 = l + (Wf - Lpx) / 2;
