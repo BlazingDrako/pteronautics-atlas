@@ -280,7 +280,7 @@ export const airfoilModule = {
     const show = (k, v, sub) => { el.m[k].set(v, { sub }); if (key4[k]) key4[k].set(v, { sub }); };
 
     // layers: what is drawn on the stage
-    const layers = panel('Layers', { glass: true, collapsible: true, collapsed: innerWidth < 1300 });
+    const layers = panel('Layers', { glass: true, collapsible: true, collapsed: true });
     layers.el.classList.add('fd-layers');
     const fieldSel = segmented([{ value: 'cp', label: 'Pressure' }, { value: 'speed', label: 'Speed' }, { value: 'none', label: 'Off' }], 'cp', v => flow.setLayers({ field: v }));
     layers.body.append(fieldSel.el);
@@ -380,15 +380,15 @@ export const airfoilModule = {
     // sit clear of the inputs
     flow.insets = () => {
       if (!deck.classList.contains('dock-float')) return {};
-      const st = stageWrap.getBoundingClientRect(), d = dock.getBoundingClientRect(), L = layers.el.getBoundingClientRect(), s = stripEl.getBoundingClientRect();
-      return { l: ui.hidden ? 0 : d.right - st.left, r: layers.el.classList.contains('collapsed') ? 0 : st.right - L.left, b: st.bottom - s.top };
+      const st = stageWrap.getBoundingClientRect(), d = dock.getBoundingClientRect(), s = stripEl.getBoundingClientRect();
+      // the Layers panel floats over the picture: opening it never resizes or moves the airfoil
+      return { l: ui.hidden ? 0 : d.right - st.left, r: 0, b: st.bottom - s.top };
     };
     new ResizeObserver(() => {
       deck.style.setProperty('--dock-vis-w', dock.offsetWidth + 'px');
       if (S.tab === 'analyze') flow.recenter();
       if (S.tab === 'super' && alt.super) alt.super.stage.dirty = true;
     }).observe(dock);
-    new ResizeObserver(() => flow.recenter()).observe(layers.el);
     new ResizeObserver(() => { const n = deck.clientWidth < 900; if (n !== placeDock.narrow) { placeDock.narrow = n; placeDock(); } }).observe(deck);
 
     // sea-level ISA air: ρ = 1.225 kg/m³, ν = 1.461e-5 m²/s
@@ -625,13 +625,14 @@ export const airfoilModule = {
         if (!alt[k]) {
         alt[k] = ALT[k](); main.insertBefore(alt[k].main, conceptsView);
         if (k === 'super') {
-          const a = alt.super, box = () => a.stageWrap.querySelector('.layers');
+          const a = alt.super;
           a.stage.insets = () => {
             if (!deck.classList.contains('dock-float')) return {};
-            const st = a.stageWrap.getBoundingClientRect(), d = dock.getBoundingClientRect(), L = box(), sb = a.stageWrap.querySelector('.fd-strip').getBoundingClientRect();
-            return { l: ui.hidden ? 0 : d.right - st.left, r: L && !L.classList.contains('collapsed') ? st.right - L.getBoundingClientRect().left : 0, b: st.bottom - sb.top };
+            const st = a.stageWrap.getBoundingClientRect(), d = dock.getBoundingClientRect(), sb = a.stageWrap.querySelector('.fd-strip').getBoundingClientRect();
+            // the View panel floats over the picture: opening it never resizes the sim
+            return { l: ui.hidden ? 0 : d.right - st.left, r: 0, b: st.bottom - sb.top };
           };
-          new ResizeObserver(() => { a.stage.dirty = true; }).observe(box() || a.stageWrap);
+          new ResizeObserver(() => { a.stage.dirty = true; }).observe(a.stageWrap);
         }
       }
         saved = { controls: [...controls.childNodes], side: [...side.childNodes], title: el.title.textContent, sub: el.sub.textContent, status: el.status.el.dataset.state, statusText: el.status.el.textContent };

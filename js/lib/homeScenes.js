@@ -35,7 +35,9 @@ export function runFlight(root, cv, getU, onFrame) {
     paint(still ? 4 : performance.now() / 1000);
   };
   const colors = () => {
-    const C = { accent: cssVar('--accent'), hl: cssVar('--hl'), warn: cssVar('--warn'), good: cssVar('--good'), text: cssVar('--text'), t2: cssVar('--text-2'), t3: cssVar('--text-3'), line: cssVar('--border-strong'), bg: cssVar('--stage'), font: cssVar('--font'), mono: cssVar('--mono') };
+    // read from Home itself, which stays dark (or takes a secret skin) whatever the tools' theme is
+    const v = n => cssVar(n, root);
+    const C = { accent: v('--accent'), hl: v('--hl'), warn: v('--warn'), good: v('--good'), text: v('--text'), t2: v('--text-2'), t3: v('--text-3'), line: v('--border-strong'), bg: v('--stage'), font: v('--font'), mono: v('--mono') };
     const st = toRGB(C.bg), ac = toRGB(C.accent), hl = toRGB(C.hl), black = [0, 0, 0];
     C.stage = st;
     // the sky at the runway (top, middle, horizon), in daylight blue higher up, and in space

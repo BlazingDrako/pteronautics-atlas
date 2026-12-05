@@ -148,8 +148,8 @@ Atlas is moving to one design language shared with Pteronautics Hangar (the "fli
   (`OrbitView.onApsis`; the scale holds still while you drag). Launch & Reentry: `timeline()` in
   `js/modules/launch/common.js` scrubs every flight (event ticks; dragging pauses Play). Formula Library: each input's
   symbol is a scrub chip (drag sideways or arrow keys).
-- **The bar along the top** (`G` in `js/app.js`; there is no sidebar): the logo (Home; the mark also flies the
-  flyby), **Search** (⌘K), the theme button (shift-click for the secret themes) and **Tools**, a panel dropping from
+- **The bar along the top** (`G` in `js/app.js`; there is no sidebar): the logo (Home; shift-click the mark for a
+  jet, B-2 or rocket flyby, a third each), **Search** (⌘K), the theme button (shift-click for the secret themes) and **Tools**, a panel dropping from
   the button with every tool by discipline, the current one marked (Esc or a click outside closes it). In a tool the
   logo is prepended to the tool's own title bar (`.fd-top`) and the cluster appended to it, so tools keep their full
   height; a page without that shell gets a plain `.gb-bar`. The inventory reads the tool list from `#tools-menu`.

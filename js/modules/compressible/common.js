@@ -77,7 +77,7 @@ export function stageLayers(stage, { quantities = ['M', 'p', 'T', 'p0', 'schlier
   for (const [k, lab] of [['field', 'Color field'], ['contours', 'Contour lines'], ['particles', 'Particles'], ['streamlines', 'Streamlines'], ['waves', 'Waves & shocks'], ['labels', 'Labels'], ...extra]) {
     body.append(toggle(lab, L[k], v => stage.setLayers({ [k]: v }), { tip: tips[k] }).el);
   }
-  if (innerWidth < 1300) box.classList.add('collapsed');
+  box.classList.add('collapsed');   // starts folded; opening it floats over the picture and never resizes it
   stage.stage.append(box);
   return { box, q };
 }

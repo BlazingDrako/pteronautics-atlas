@@ -90,7 +90,8 @@ const BRAND_SVG = `<svg viewBox="0 4 100 100" aria-hidden="true">
 <path class="bm-line" d="M50 72 L50 84"/>
 <path class="bm-flame" d="M50 82 L54 89 L50 97 L46 89 Z"/></svg>`;
 function brandMark() {
-  const el = h('span', { class: 'brand-mark', onclick: flyby });
+  // a plain click is just the link home; shift-click stays on the page (no new window) and sends something across it
+  const el = h('span', { class: 'brand-mark', onclick: e => { if (e.shiftKey) { e.preventDefault(); flyby(e); } } });
   el.innerHTML = BRAND_SVG;
   return el;
 }
@@ -139,7 +140,7 @@ const G = (() => {
   const brand = () => h('a', { class: 'gb-brand', href: '#/', title: 'Pteronautics Atlas: Home' }, brandMark(), h('span', { class: 'gb-name' }, 'Pteronautics'), h('span', { class: 'gb-sub' }, 'Atlas'));
   const markActive = id => { for (const a of menu.querySelectorAll('[data-id]')) { const on = a.dataset.id === id; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); } };
   paintTheme(); addEventListener('themechange', paintTheme);
-  return { cluster, brand, setMenu, markActive };
+  return { cluster, brand, setMenu, markActive, menu };
 })();
 
 // a tool's title bar gets the logo at its left and search, theme and Tools at its right
@@ -277,12 +278,13 @@ function renderHome() {
   // tabbing to a link of a stop that is not on screen flies there first
   home.addEventListener('focusin', e => { const s = e.target.closest('.hf-sec'); if (s && s.firstElementChild.classList.contains('off')) go('#' + s.id); });
   // Home is always dark, except under a secret skin, which brings its own colours
-  const syncSkin = () => { if (currentSkin()) delete home.dataset.theme; else home.dataset.theme = 'dark'; };
+  // (the Tools menu matches it while on Home; the theme button still switches the tools' theme)
+  const syncSkin = () => { for (const el of [home, G.menu]) { if (currentSkin()) delete el.dataset.theme; else el.dataset.theme = 'dark'; } };
   syncSkin(); addEventListener('themechange', syncSkin);
   // runFlight calls update with the scroll position every frame, so words, telemetry and picture move together
   const stop = runFlight(home, sky, getU, update);
   update(getU());
-  homeCleanup = () => { stop(); removeEventListener('themechange', syncSkin); };
+  homeCleanup = () => { stop(); removeEventListener('themechange', syncSkin); delete G.menu.dataset.theme; };
 }
 let homeCleanup = null;
 

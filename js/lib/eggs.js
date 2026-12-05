@@ -2,8 +2,9 @@
 // - Secret themes: shift-click the theme button for HUD, Blueprint and Mission Control. A secret theme
 //   sits on top of dark mode (data-skin on <html>), so canvases keep their dark drawing and plots pick up
 //   the new colors from the CSS variables.
-// - Logo flyby: click the logo in the top left and either the jet crosses the screen leaving a contrail,
-//   or the B-2 makes a slow, straight stealth pass that a radar sweep fails to pick up (50/50).
+// - Logo flyby: shift-click the logo in the top left for one of three (equal odds): the jet crossing the
+//   screen leaving a contrail, the B-2's slow stealth pass that a radar sweep fails to pick up, or a rocket
+//   launch. A plain click just goes home.
 import { h, cssVar } from './ui.js';
 
 export const SKINS = [
@@ -217,10 +218,12 @@ const PLANE = [ // the logo plane (nose to the right), with fill opacity per par
 const GLASS = 'M107.1 18.0 L102.8 14.4 L97.9 12.5 L90.6 11.9 L83.2 12.7 L74.7 15.6 L78.3 15.8 L95.5 16.5 L102.8 16.9 Z';
 let flying = false;
 
+// Shift-click on the logo: one of three, equally likely: the jet, the bomber or the rocket launch.
 export function flyby(e) {
-  if (flying || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (e?.shiftKey) return launch();
-  if (Math.random() < 0.5) return bomber();
+  if (!e?.shiftKey || flying || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const pick = Math.floor(Math.random() * 3);
+  if (pick === 1) return bomber();
+  if (pick === 2) return launch();
   flying = true;
   const cv = h('canvas', { class: 'flyby', 'aria-hidden': 'true' });
   document.body.append(cv);
