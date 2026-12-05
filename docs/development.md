@@ -81,8 +81,8 @@ Each module is `{ id, title, mount(root), unmount() }` and shares the UI kit, pl
   defaults are stored. Keys starting with `_`, keys that start out `null` (computed results) and transient keys
   (`hover`, `playing`, …) are not saved. `session.extra(key, { get, set, reset })` adds custom state such as the
   drawn structure. Links are deflate-compressed into `?s=…`.
-- **Export** (`js/lib/export.js`): every `Plot` gets a PNG/CSV button. `watchViews()` puts a PNG button on every other
-  canvas's container; a view is captured by drawing its canvases (2-D and WebGL, which use `preserveDrawingBuffer`)
+- **Export** (`js/lib/export.js`): every `Plot` gets a PNG/CSV button. Views have no button: `watchViews()` marks every other
+  canvas's container (`data-xp`) for the Report; a view is captured by drawing its canvases (2-D and WebGL, which use `preserveDrawingBuffer`)
   and its `.legend` onto one image. The Report button reads the control panel's inputs and clones the results with
   plots and views turned into pictures, rendered in the light theme behind an opaque cover.
 - **Open in another module** (`js/lib/send.js`): `sendSection([{ label, sub, go }])` adds the panel to a tab's controls;

@@ -778,8 +778,7 @@ select.select.fl-psel { width: auto; max-width: 220px; padding: 3px 6px; font-si
 /* ---------- export buttons on plots and views (js/lib/export.js) ---------- */
 .plot { position: relative; }
 .xp-btn { position: absolute; z-index: 4; right: 6px; top: 6px; width: 26px; height: 24px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: color-mix(in srgb, var(--bg-elev) 90%, transparent); color: var(--text-2); cursor: pointer; opacity: 0; transition: opacity .15s; }
-.xp-btn.xp-view { top: auto; bottom: 8px; right: 8px; }
-.plot:hover > .xp-btn, [data-xp]:hover > .xp-btn, .xp-btn:focus-visible, .xp-btn:has(+ .xp-menu) { opacity: 1; }
+.plot:hover > .xp-btn, .xp-btn:focus-visible, .xp-btn:has(+ .xp-menu) { opacity: 1; }
 .xp-btn:hover { color: var(--text); border-color: var(--border-strong); }
 @media (hover: none) { .xp-btn { opacity: .8; } }
 .xp-menu { position: absolute; z-index: 6; right: 6px; top: 34px; min-width: 130px; background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: var(--shadow); padding: 4px; display: flex; flex-direction: column; }

@@ -1,9 +1,9 @@
 // Exporting what's on screen: plots as PNG or CSV, visual views (stages, cut-aways, charts drawn on a canvas) as
 // PNG, and a printable report of a module's inputs and results.
 //
-// Plots get their own export button (js/lib/plot.js). Views get one automatically: watchViews() looks for canvases
-// added to the page and puts a small button on each canvas's container. A view is captured by drawing its canvases
-// (2-D and WebGL alike) onto one image in their on-screen positions, plus its color legend.
+// Plots get their own export button (js/lib/plot.js). Views have no button (it got in the way): watchViews() marks
+// each canvas's container, and the Report captures it by drawing its canvases (2-D and WebGL alike) onto one image in
+// their on-screen positions, plus its color legend.
 import { h, icon, cssVar, downloadText } from './ui.js';
 
 const slug = s => String(s || 'export').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -124,21 +124,16 @@ const isView = c => {
   return box;
 };
 
-function addViewButton(box) {
+// mark a view so the Report can turn it into a picture (views have no save button of their own)
+function markView(box) {
   box.dataset.xp = '1';
+  // kept from when it held a button: legends and overlays inside may rely on the box being their containing block
   if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
-  const b = h('button', { class: 'xp-btn xp-view', type: 'button', title: 'Save this view as an image', 'aria-label': 'Save this view as an image' }, icon('download', 14));
-  b.addEventListener('click', e => {
-    e.stopPropagation();
-    // let the next frame render first so WebGL and animated canvases are captured mid-draw, not cleared
-    requestAnimationFrame(() => downloadCanvas(captureView(box), fileBase(titleFor(box) || document.querySelector('.tabs button.on')?.textContent || 'view') + '.png'));
-  });
-  box.append(b);
 }
 
-// put an export button on every view (a canvas that isn't part of a plot) that appears inside root
+// mark every view (a canvas that isn't part of a plot) that appears inside root, for the Report
 export function watchViews(root) {
-  const scan = () => { for (const c of root.querySelectorAll('canvas')) { const box = isView(c); if (box) addViewButton(box); } };
+  const scan = () => { for (const c of root.querySelectorAll('canvas')) { const box = isView(c); if (box) markView(box); } };
   let queued = false;
   const mo = new MutationObserver(() => { if (queued) return; queued = true; setTimeout(() => { queued = false; scan(); }, 60); });
   mo.observe(root, { childList: true, subtree: true });
