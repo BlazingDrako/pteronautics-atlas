@@ -259,11 +259,57 @@ function aero(g, W, H, t, C, S) {
   g.fillStyle = C.bg; g.fill(); g.strokeStyle = C.accent; g.lineWidth = 2; g.stroke();
 }
 
+// The air around the engine, across the whole screen: streaks drift left to right, the ones ahead of the inlet narrow
+// into it (the captured streamtube), the rest bow around the nacelle, and behind the nozzle the near ones are pulled
+// into the jet and warmed. E: inlet x (xi), nozzle exit x (xe), axis (cy), engine radius (R) and length (Lx).
+function intake(g, W, H, t, C, S, E) {
+  const { xi, xe, cy, R, Lx } = E, Rc = 1.5 * R, rIn = 0.92 * R;
+  if (!S.a) { const r = rng(29); S.a = Array.from({ length: 420 }, () => ({ x: r(), y: r(), s: 0.6 + r() * 0.5 })); }
+  // where a streak that started at offset d0 from the axis is at x
+  const at = (x, d0) => {
+    const a = Math.abs(d0), sg = d0 < 0 ? -1 : 1;
+    const inn = ramp(xi - Lx * 0.9, xi, x), out = ramp(xe, xe + Lx * 1.6, x);
+    if (a < Rc) {
+      if (x > xi && x < xe + Lx * 0.35) return null;                 // inside the engine: its own particles show it
+      if (x <= xi) return sg * a * (1 - inn * (1 - rIn / Rc));          // narrowing into the inlet
+      return sg * a / Rc * R * (0.45 + 0.75 * out);                    // leaving in the jet, spreading as it mixes
+    }
+    const near = Math.exp(-(a - Rc) / (2.2 * R));
+    const around = x <= xi ? inn : 1 - out;                            // bowed round the nacelle, relaxing downstream
+    return sg * (a + 0.12 * R * near * around - 0.25 * R * near * out); // and drawn in a little by the jet
+  };
+  // faint streamlines across the whole screen, so the streaks ride on a visible flow field
+  g.lineWidth = 1;
+  for (let d0 = -H * 0.55; d0 <= H * 0.55; d0 += Math.max(18, H * 0.045)) {
+    const hot = Math.abs(d0) < Rc;
+    g.strokeStyle = hot ? C.accent : C.t3; g.globalAlpha = hot ? 0.16 : 0.07 + 0.1 * Math.exp(-(Math.abs(d0) - Rc) / (H * 0.25));
+    g.beginPath(); let pen = false;
+    for (let x = -10; x <= W + 10; x += 12) { const y = at(x, d0); if (y == null) { pen = false; continue; } pen ? g.lineTo(x, cy + y) : g.moveTo(x, cy + y); pen = true; }
+    g.stroke();
+  }
+  g.lineCap = 'round';
+  for (const p of S.a) {
+    const d0 = (p.y - 0.5) * H * 1.1, hot = Math.abs(d0) < Rc;
+    const speed = 0.06 * p.s;
+    const x = ((p.x + t * speed) % 1.2 - 0.1) * W;
+    const jetPart = hot && x > xe, len = (jetPart ? 70 : 40) * p.s;
+    const a1 = at(x - len, d0), a2 = at(x, d0);
+    if (a1 == null || a2 == null) continue;
+    const heat = jetPart ? 1 - Math.abs(d0) / Rc : 0;
+    g.strokeStyle = heat > 0.55 ? C.hl : heat > 0.2 ? C.warn : Math.abs(d0) < 2.6 * R ? C.accent : C.t3;
+    g.globalAlpha = (hot ? 0.7 : 0.3 + 0.5 * Math.exp(-(Math.abs(d0) - Rc) / (H * 0.3))) * (jetPart ? 1 - 0.5 * ramp(xe, W, x) : 1);
+    g.lineWidth = hot ? 1.5 : 1.2;
+    g.beginPath(); g.moveTo(x - len, cy + a1); g.lineTo(x, cy + a2); g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
 // ---- Propulsion: a turbofan in section, fan spinning; air splits into the bypass and the core, which heats
 // stage by stage through the compressor, combustor and turbine and leaves as a hot jet inside a cool sheath ----
 function prop(g, W, H, t, C, S) {
   const Lx = Math.min(W * 0.4, 680), R = Math.min(H * 0.2, Lx * 0.26), x0 = W * 0.78 - Lx * 0.5, cy = H * 0.48;
   const X = f => x0 + f * Lx;
+  intake(g, W, H, t, C, S, { xi: X(0), xe: X(0.84), cy, R, Lx });
   const lerp = (a, b, k) => a + (b - a) * k, seg = (f, a, b) => clamp01((f - a) / (b - a));
   // radii (fractions of R) along the engine, f = 0 at the inlet lip
   const nacIn = f => f < 0.06 ? 1.04 - 0.04 * seg(f, 0, 0.06) : 1 - 0.12 * seg(f, 0.3, 0.62);
@@ -277,14 +323,16 @@ function prop(g, W, H, t, C, S) {
   const now = t; const dt = S.last == null ? 0 : Math.min(0.05, Math.max(0, now - S.last)); S.last = now;
   // exhaust: a hot core jet inside the cooler bypass sheath
   const ex = X(0.84), shim = 1 + 0.04 * Math.sin(t * 23);
-  const jet = g.createLinearGradient(ex, 0, ex + Lx * 0.7, 0);
-  jet.addColorStop(0, C.hl); jet.addColorStop(1, 'rgba(0,0,0,0)');
-  g.globalAlpha = 0.5; g.fillStyle = jet;
-  g.beginPath(); g.moveTo(ex, cy - R * 0.25); g.quadraticCurveTo(ex + Lx * 0.3, cy - R * 0.3 * shim, ex + Lx * 0.7, cy - R * 0.12); g.lineTo(ex + Lx * 0.7, cy + R * 0.12); g.quadraticCurveTo(ex + Lx * 0.3, cy + R * 0.3 * shim, ex, cy + R * 0.25); g.closePath(); g.fill();
-  const sheath = g.createLinearGradient(X(0.62), 0, X(0.62) + Lx * 0.8, 0);
+  // the plume runs on to the edge of the screen, spreading as it mixes with the air around it
+  const jl = Math.max(Lx * 0.7, W - ex + 20), sl = Math.max(Lx * 0.8, W - X(0.62) + 20);
+  const jet = g.createLinearGradient(ex, 0, ex + jl, 0);
+  jet.addColorStop(0, C.hl); jet.addColorStop(0.45, C.warn); jet.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalAlpha = 0.45; g.fillStyle = jet;
+  g.beginPath(); g.moveTo(ex, cy - R * 0.25); g.quadraticCurveTo(ex + jl * 0.35, cy - R * 0.3 * shim, ex + jl, cy - R * 0.55); g.lineTo(ex + jl, cy + R * 0.55); g.quadraticCurveTo(ex + jl * 0.35, cy + R * 0.3 * shim, ex, cy + R * 0.25); g.closePath(); g.fill();
+  const sheath = g.createLinearGradient(X(0.62), 0, X(0.62) + sl, 0);
   sheath.addColorStop(0, C.accent); sheath.addColorStop(1, 'rgba(0,0,0,0)');
   g.globalAlpha = 0.14; g.fillStyle = sheath;
-  g.beginPath(); g.moveTo(X(0.62), cy - R * nacIn(0.62)); g.lineTo(X(0.62) + Lx * 0.8, cy - R * 0.35); g.lineTo(X(0.62) + Lx * 0.8, cy + R * 0.35); g.lineTo(X(0.62), cy + R * nacIn(0.62)); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(X(0.62), cy - R * nacIn(0.62)); g.quadraticCurveTo(X(0.62) + sl * 0.4, cy - R * 0.5, X(0.62) + sl, cy - R * 0.95); g.lineTo(X(0.62) + sl, cy + R * 0.95); g.quadraticCurveTo(X(0.62) + sl * 0.4, cy + R * 0.5, X(0.62), cy + R * nacIn(0.62)); g.closePath(); g.fill();
   g.globalAlpha = 1;
   // combustor glow
   const cf = 0.85 + 0.15 * Math.sin(t * 19) * Math.sin(t * 7);
@@ -319,20 +367,21 @@ function prop(g, W, H, t, C, S) {
   g.setLineDash([]); g.globalAlpha = 1;
   // flow: particles in the bypass and in the core, coloured by how hot the air is there
   if (!S.p) { const r = rng(17); S.p = Array.from({ length: 220 }, (_, k) => ({ f: r() * 1.5 - 0.2, q: r(), sgn: r() < 0.5 ? 1 : -1, core: k % 3 === 0, s: 0.8 + r() * 0.4 })); }
+  const fEnd = Math.max(1.35, (W + 20 - x0) / Lx);   // particles leave at the edge of the screen
   const sp = (p, f) => (p.core ? (f < 0.24 ? 0.2 : f < 0.46 ? 0.13 : f < 0.58 ? 0.2 : 0.42) : 0.26) * p.s;
   g.lineCap = 'round';
   for (const p of S.p) {
     p.f += sp(p, p.f) * dt;
-    if (p.f > 1.35) { p.f = -0.2; p.q = Math.random(); }
+    if (p.f > fEnd) { p.f = -0.2; p.q = Math.random(); }
     const f = p.f;
     let lo, hi;
-    if (p.core) { lo = f < 0.15 ? 0.06 : f < 0.95 ? hub(f) : 0; hi = f < 0.24 ? 0.45 : f < 0.84 ? casing(f) : 0.25 * (1 - 0.3 * seg(f, 0.84, 1.35)); }
-    else { lo = f < 0.24 ? 0.47 : f < 0.84 ? cowl(Math.max(f, 0.24)) + 0.02 : 0.3 - 0.06 * seg(f, 0.84, 1.35); hi = f < 0 ? 1 + -f * 1.2 : f < 0.62 ? nacIn(f) - 0.02 : nacIn(0.62) - 0.5 * seg(f, 0.62, 1.35); }
+    if (p.core) { lo = f < 0.15 ? 0.06 : f < 0.95 ? hub(f) : 0; hi = f < 0.24 ? 0.45 : f < 0.84 ? casing(f) : 0.25 + 0.3 * seg(f, 1.1, fEnd); }
+    else { lo = f < 0.24 ? 0.47 : f < 0.84 ? cowl(Math.max(f, 0.24)) + 0.02 : 0.3 - 0.06 * seg(f, 0.84, 1.35) + 0.3 * seg(f, 1.1, fEnd); hi = f < 0 ? 1 + -f * 1.2 : f < 0.62 ? nacIn(f) - 0.02 : nacIn(0.62) - 0.5 * seg(f, 0.62, 1.35) + 0.4 * seg(f, 1.1, fEnd); }
     if (hi <= lo) continue;
     const r = lerp(lo, hi, p.q), y = cy - p.sgn * R * r, x = X(f), len = sp(p, f) * Lx * 0.09;
     const heat = p.core ? (f < 0.24 ? 0 : f < 0.46 ? seg(f, 0.24, 0.46) * 0.6 : 1) : 0;
     g.strokeStyle = heat < 0.3 ? C.accent : heat < 1 ? C.warn : C.hl;
-    g.globalAlpha = (0.35 + 0.5 * (p.core ? 1 : 0.6)) * (1 - seg(f, 1.05, 1.35)) * seg(f, -0.2, -0.05);
+    g.globalAlpha = (0.35 + 0.5 * (p.core ? 1 : 0.6)) * (1 - 0.6 * seg(f, 1.05, fEnd)) * seg(f, -0.2, -0.05);
     g.lineWidth = p.core ? 1.6 : 1.2; g.beginPath(); g.moveTo(x - len, y); g.lineTo(x, y); g.stroke();
   }
   g.globalAlpha = 1;
