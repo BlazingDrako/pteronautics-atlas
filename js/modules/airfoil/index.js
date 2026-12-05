@@ -230,8 +230,9 @@ export const airfoilModule = {
     syncVisibility();
 
     // ---------------- main: header ----------------
-    el.title = h('h2', { class: 'af-title' }, 'NACA 2412');
-    el.sub = h('div', { class: 'af-sub' }, '');
+    // the title is always the tool's name; the short line under it names what is on the stage
+    el.title = h('h2', { class: 'af-title' }, 'Airfoil Lab');
+    el.sub = h('div', { class: 'af-sub' }, 'NACA 2412');
     el.status = statusPill('Solving…', 'busy');
     const tabs = h('div', { class: 'tabs fd-views', role: 'tablist', 'aria-label': 'Views' });
     const tabBtns = {};
@@ -429,8 +430,7 @@ export const airfoilModule = {
       }
       const conv = !res.viscous || res.conv;
       setStatus(conv ? 'ok' : 'bad', res.viscous ? (conv ? `Converged · ${res.iters} iterations${res.warm ? ' (warm start)' : ''}` : 'Not converged') : 'Inviscid · exact');
-      el.title.textContent = res.name;
-      el.sub.textContent = `${res.viscous ? 'Viscous' : 'Inviscid'} · α = ${res.alpha.toFixed(2)}° · Re = ${fmtSI(res.Re)} · M = ${res.Ma.toFixed(2)} · ${res.N - 1} panels`;
+      el.sub.textContent = `${res.name} · ${res.viscous ? 'viscous' : 'inviscid'}`;
       const c = res.coef;
       show('cl', c.cl, `cl/α ≈ ${(Math.abs(res.alpha) > 0.5 ? c.cl / res.alpha : NaN).toFixed(3)} per °`.replace('NaN', '—'));
       show('cd', res.viscous ? c.cd : '0 (ideal)', res.viscous ? `friction ${c.cdf.toFixed(5)} · pressure ${c.cdp.toFixed(5)}` : 'no viscosity → no drag');
@@ -593,15 +593,15 @@ export const airfoilModule = {
     const ALT = {
       super: () => supersonicTab({
         getAnalyzeGeom: () => spec().geom, keep: (o, opt) => sess.keep('super', o, opt),
-        setHeader: (title, sub, kind, text) => { if (S.tab !== 'super') return; el.title.textContent = title; el.sub.textContent = sub; setStatus(kind, text); },
+        setHeader: (title, sub, kind, text) => { if (S.tab !== 'super') return; el.sub.textContent = title; setStatus(kind, text); },
       }),
       vehicles: () => vehicleTab({
         keep: (o, opt) => sess.keep('vehicles', o, opt),
-        setHeader: (title, sub, kind, text) => { if (S.tab !== 'vehicles') return; el.title.textContent = title; el.sub.textContent = sub; setStatus(kind, text); },
+        setHeader: (title, sub, kind, text) => { if (S.tab !== 'vehicles') return; el.sub.textContent = title; setStatus(kind, text); },
       }),
       ...Object.fromEntries([['thin', thinTab], ['jouk', joukowskiTab], ['panels', panelsTab], ['bl', blTab]].map(([k, fn]) => [k, () => fn({
         keep: (o, opt) => sess.keep(k, o, opt),
-        setHeader: (title, sub, kind, text) => { if (S.tab !== k) return; el.title.textContent = title; el.sub.textContent = sub; setStatus(kind, text); },
+        setHeader: (title, sub, kind, text) => { if (S.tab !== k) return; el.sub.textContent = title; setStatus(kind, text); },
       })])),
     };
     const alt = {}; let curAlt = null, saved = null;
@@ -644,7 +644,7 @@ export const airfoilModule = {
       if (k === 'analyze') { flow.resize(); drawPlots(); }
       if (k === 'concepts') {
         if (!lastTitle) lastTitle = { t: el.title.textContent, s: el.sub.textContent };
-        el.title.textContent = 'Concepts'; el.sub.textContent = 'Every concept card in Airfoil Lab, one chapter per view';
+        el.sub.textContent = 'Concepts';
         const c = chapterEls[lastTab]; if (c) requestAnimationFrame(() => c.scrollIntoView({ block: 'start' }));
       } else if (lastTitle && !ALT[k]) { el.title.textContent = lastTitle.t; el.sub.textContent = lastTitle.s; }
       if (k !== 'concepts' && !ALT[k]) lastTitle = null;

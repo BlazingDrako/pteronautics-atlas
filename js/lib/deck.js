@@ -28,7 +28,7 @@ export function toolShell(root, { title, sub = '', concepts = [], chapters = nul
   const body = h('div', { class: 'cf-body' });
   const tabs = h('div', { class: 'tabs fd-views', role: 'tablist', 'aria-label': 'Views' });
   const top = h('header', { class: 'fd-top' },
-    h('div', { class: 'fd-id' }, h('h2', { class: 'af-title' }, title), h('div', { class: 'af-sub' }, sub)), extra);
+    h('div', { class: 'fd-id' }, h('h2', { class: 'af-title' }, title)), extra); // just the name: `sub` stays for search and the menus
 
   let ui = { hidden: false, pinned: false };
   const hide = tile({ label: 'Hide', key: 'i', title: 'Hide or show the inputs', onClick: () => { ui.hidden = !ui.hidden; place(); } });
