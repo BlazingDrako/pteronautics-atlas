@@ -443,12 +443,21 @@ function flight(g, W, H, t, C, S) {
   const fx = cx - A * e * Math.cos(tilt), fy = cy - A * e * Math.sin(tilt);   // the planet sits at a focus
   const at = E => { const x = A * Math.cos(E), y = B * Math.sin(E); return [cx + x * Math.cos(tilt) - y * Math.sin(tilt), cy + x * Math.sin(tilt) + y * Math.cos(tilt)]; };
   // Kepler: mean anomaly runs evenly, so the satellite speeds up near the planet
-  const T = 9, M = (t / T % 1) * 2 * Math.PI; let E = M; for (let k = 0; k < 6; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
-  const Ep = E + Math.PI;   // start the drawing at periapsis
+  const T = 9, kepler = M => { let E = M; for (let k = 0; k < 6; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E)); return E; };
+  const M = (t / T % 1) * 2 * Math.PI, Ep = kepler(M) + Math.PI;   // + π: the orbit's drawing starts at periapsis
   g.strokeStyle = C.line; g.lineWidth = 1; g.setLineDash([3, 5]); g.beginPath();
   for (let k = 0; k <= 120; k++) { const [x, y] = at(k / 120 * 2 * Math.PI); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.setLineDash([]);
-  g.strokeStyle = C.accent; g.lineWidth = 2.2; g.beginPath();
-  for (let k = 0; k <= 80; k++) { const [x, y] = at(Math.PI + (Ep - Math.PI) * k / 80); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  // the trail: where the satellite was over the last 70% of an orbit, fading and thinning behind it, so it never
+  // resets; spaced in time, so it stretches out where the satellite runs fast past the planet
+  const N = 90, span = 0.7 * 2 * Math.PI;
+  g.strokeStyle = C.accent; g.lineCap = 'round';
+  let prev = at(Ep);
+  for (let k = 1; k <= N; k++) {
+    const q = at(kepler(M - span * k / N) + Math.PI), f = 1 - (k - 0.5) / N;
+    g.globalAlpha = f ** 1.4; g.lineWidth = 0.6 + 1.8 * f;
+    g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(q[0], q[1]); g.stroke(); prev = q;
+  }
+  g.globalAlpha = 1;
   const gr = g.createRadialGradient(fx - R * 0.35, fy - R * 0.4, R * 0.1, fx, fy, R);
   gr.addColorStop(0, C.accent); gr.addColorStop(1, C.bg);
   g.fillStyle = gr; g.beginPath(); g.arc(fx, fy, R, 0, 2 * Math.PI); g.fill(); g.strokeStyle = C.accent; g.lineWidth = 1; g.stroke();
