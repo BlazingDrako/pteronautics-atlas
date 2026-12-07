@@ -1,4 +1,4 @@
-/* Pteronautics Atlas — design tokens (the "flight deck" language, shared with Pteronautics Hangar).
+/* Pteronautics Atlas — design tokens (the "flight deck" language).
    Every colour, size, radius and timing the interface uses lives here. Module code and other stylesheets read
    these names; raw hex colours and pixel font sizes outside this file are counted by tests/style_lint.py.
 
@@ -69,7 +69,7 @@
   color-scheme: light;
 }
 
-/* ---------- dark: Hangar's night ---------- */
+/* ---------- dark: night ---------- */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #080b10; --stage: #05070b; --surface: #0e131a; --sunk: #0b0f15; --glass: rgba(14, 19, 27, 0.66);

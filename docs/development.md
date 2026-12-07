@@ -93,7 +93,7 @@ Each module is `{ id, title, mount(root), unmount() }` and shares the UI kit, pl
 
 ## Control kit and tokens
 
-Atlas is moving to one design language shared with Pteronautics Hangar (the "flight deck" redesign). Its pieces:
+Atlas is moving to one design language (the "flight deck" redesign). Its pieces:
 
 - **`css/tokens.css`** holds every value: surfaces (`--bg`, `--stage`, `--surface`, `--sunk`, `--glass`, `--line`),
   text, state colours (`--accent`, `--hl` for the one thing that matters, `--good`, `--warn`, `--bad`), physics colours
