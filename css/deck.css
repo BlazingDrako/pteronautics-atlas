@@ -38,9 +38,12 @@
 .fd-dock-head h3 { margin: 0 auto 0 0; font: 600 var(--fs-control)/1 var(--font); color: var(--text); }
 .fd-dock-head .k-tile { min-height: 30px; padding: 5px 9px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .fd-dock .af-controls { flex: 1; min-height: 0; overflow-y: auto; border: 0; background: none; overscroll-behavior: contain; }
-/* fields and segmented controls on glass take a see-through fill */
-:is(.fd-dock, .k-panel.glass, .stage .layers) :is(.text-input, select.select, .seg, .k-seg) { background: var(--glass-field); }
-.fd.dock-pinned .fd-dock :is(.text-input, select.select, .seg, .k-seg), .fd.dock-stack .fd-dock :is(.text-input, select.select, .seg, .k-seg) { background: var(--sunk); }
+/* glass fills:
+   everything inside a floating glass surface that would be a solid fill (fields, chips, buttons, equation boxes) turns see-through,
+   by pointing the fill tokens at glass ones; a docked panel (pinned or stacked) is solid, so it keeps the solid fills */
+:is(.fd:not(.dock-pinned):not(.dock-stack) .fd-dock, .fd-hero-head, .k-panel.glass, .k-strip, .stage :is(.layers, .legend, .readout), .st-tools, .st-cam) {
+  --bg-sunk: var(--glass-field); --sunk: var(--glass-field); --bg-elev: var(--glass-btn);
+}
 /* the list's own background is square: round its bottom to the dock's, so the corners don't poke out */
 .fd-dock > .af-controls { border-radius: 0 0 calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px); }
 .fd-dock[hidden] { display: none; }
@@ -107,7 +110,7 @@
 .fd-nums { position: absolute; right: var(--s3); bottom: calc(var(--strip-h, 84px) + 2 * var(--s3)); width: min(560px, calc(100% - 2 * var(--s3))); z-index: 4; }
 .fd-nums[hidden] { display: none; }
 .fd-nums .k-panel-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; padding: 0; background: var(--line); border-radius: 0 0 var(--r-lg) var(--r-lg); overflow: hidden; }
-.fd-nums .k-ro { background: var(--surface); }
+.fd-nums .k-ro { background: var(--bg-elev); }
 .fd-nums .k-ro-d { height: auto; white-space: normal; line-height: 1.3; }
 
 /* ---------- below the stage: plots and notes ---------- */

@@ -1057,19 +1057,22 @@ body.on-home main#view { overflow: visible; }
 .hf h1 .accent { color: var(--accent); }
 .hf-lede { margin: 0; max-width: 480px; font-size: var(--fs-body); line-height: 1.5; color: var(--text-2); }
 .hf-actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s5); }
-.hf-cta { display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s5); border: 1px solid var(--text); border-radius: var(--r-sm); background: transparent; color: var(--text);
-  font: 600 var(--fs-label)/1 var(--font); letter-spacing: .16em; text-transform: uppercase; text-decoration: none; cursor: pointer; transition: background .2s, color .2s; }
-.hf-cta:hover, .hf-cta.primary { background: var(--text); color: var(--stage); }
+/* hero buttons: the same pills as Loom and the main site: solid for the main action, flat glass for the rest */
+.hf-cta { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); height: 44px; padding: 0 var(--s5); border: 1px solid var(--line-strong); border-radius: var(--r-pill);
+  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--text);
+  font: 600 var(--fs-label)/1 var(--font); letter-spacing: .14em; text-transform: uppercase; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast); }
+.hf-cta:hover { border-color: var(--text); }
+.hf-cta.primary { background: var(--text); border-color: var(--text); color: var(--stage); }
 .hf-cta.primary:hover { background: transparent; color: var(--text); }
 
 /* a discipline's tools: glass buttons with the tool's icon, set apart from the reading text */
 .hf-tool-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); margin-top: var(--s5); max-width: 640px; }
-.hf-tool { display: flex; align-items: center; gap: var(--s3); min-width: 0; padding: var(--s2) var(--s3) var(--s2) var(--s2); border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+.hf-tool { display: flex; align-items: center; gap: var(--s3); min-width: 0; padding: var(--s2) var(--s3) var(--s2) var(--s2); border: 1px solid var(--line-strong); border-radius: var(--r-lg);
   background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--text); text-decoration: none; transition: border-color .2s, background .2s; }
 .hf-tool-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent); }
 .hf-tool-name { flex: 1; min-width: 0; font: 600 var(--fs-label)/1.2 var(--font); letter-spacing: .12em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hf-tool > svg { flex: none; color: var(--text-3); transition: transform .2s, color .2s; }
-a.hf-tool:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--stage)); }
+a.hf-tool:hover { border-color: var(--accent); background: var(--accent-soft); }
 a.hf-tool:hover > svg { color: var(--accent); transform: translateX(3px); }
 .hf-tool.soon { opacity: .6; }
 .hf-end .home-credit { margin-top: var(--s6); border: 0; padding: 0; font-size: var(--fs-label); color: var(--text-3); letter-spacing: .1em; text-transform: uppercase; }
