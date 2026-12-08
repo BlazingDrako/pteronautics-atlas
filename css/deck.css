@@ -38,6 +38,9 @@
 .fd-dock-head h3 { margin: 0 auto 0 0; font: 600 var(--fs-control)/1 var(--font); color: var(--text); }
 .fd-dock-head .k-tile { min-height: 30px; padding: 5px 9px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .fd-dock .af-controls { flex: 1; min-height: 0; overflow-y: auto; border: 0; background: none; overscroll-behavior: contain; }
+/* fields and segmented controls on glass take a see-through fill */
+:is(.fd-dock, .k-panel.glass, .stage .layers) :is(.text-input, select.select, .seg, .k-seg) { background: var(--glass-field); }
+.fd.dock-pinned .fd-dock :is(.text-input, select.select, .seg, .k-seg), .fd.dock-stack .fd-dock :is(.text-input, select.select, .seg, .k-seg) { background: var(--sunk); }
 /* the list's own background is square: round its bottom to the dock's, so the corners don't poke out */
 .fd-dock > .af-controls { border-radius: 0 0 calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px); }
 .fd-dock[hidden] { display: none; }
