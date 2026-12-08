@@ -79,16 +79,14 @@ export function runFlight(root, cv, getU, onFrame) {
   let raf = 0;
   const stop = () => { cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('themechange', onTheme); removeEventListener('scroll', onScroll); };
   if (!still) {
-    // the home scenes are decoration, not a simulation: 30 frames a second looks the same and halves the drawing work;
-    // they also rest while the page is scrolled past them
-    let lastPaint = 0;
+    // full frame rate; the scenes rest while the page is hidden or scrolled past them
     const loop = now => {
       if (!root.isConnected) { stop(); return; }
       raf = requestAnimationFrame(loop);
-      if (document.hidden || now - lastPaint < 1000 / 30 - 3) return;
+      if (document.hidden) return;
       const r = cv.getBoundingClientRect();
       if (r.bottom <= 0 || r.top >= innerHeight) return;
-      lastPaint = now; paint(now / 1000);
+      paint(now / 1000);
     };
     raf = requestAnimationFrame(loop);
   }
