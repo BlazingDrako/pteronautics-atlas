@@ -29,7 +29,7 @@ export function runFlight(root, cv, getU, onFrame) {
   const S = STOPS.map(() => ({})), sky = {};
   let W = 0, H = 0, dpr = 1;
   const size = () => {
-    dpr = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight;
+    dpr = Math.min(devicePixelRatio || 1, 1.5); W = cv.clientWidth; H = cv.clientHeight;
     for (const c of [cv, layer]) { c.width = Math.max(1, Math.round(W * dpr)); c.height = Math.max(1, Math.round(H * dpr)); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); lg.setTransform(dpr, 0, 0, dpr, 0, 0);
     paint(still ? 4 : performance.now() / 1000);
@@ -79,10 +79,16 @@ export function runFlight(root, cv, getU, onFrame) {
   let raf = 0;
   const stop = () => { cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('themechange', onTheme); removeEventListener('scroll', onScroll); };
   if (!still) {
+    // the home scenes are decoration, not a simulation: 30 frames a second looks the same and halves the drawing work;
+    // they also rest while the page is scrolled past them
+    let lastPaint = 0;
     const loop = now => {
       if (!root.isConnected) { stop(); return; }
-      if (!document.hidden) paint(now / 1000);
       raf = requestAnimationFrame(loop);
+      if (document.hidden || now - lastPaint < 1000 / 30 - 3) return;
+      const r = cv.getBoundingClientRect();
+      if (r.bottom <= 0 || r.top >= innerHeight) return;
+      lastPaint = now; paint(now / 1000);
     };
     raf = requestAnimationFrame(loop);
   }
