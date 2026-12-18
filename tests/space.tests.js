@@ -125,4 +125,20 @@ export function spaceTests(log) {
     log('hall: finite at extremes', fin(E.hall({ prop: 'Xe', Vd: 300, Jd: 4.5, phiC: 15, i: 1 })) && fin(E.hall({ prop: 'Kr', Vd: 15, Jd: 4.5, phiC: 15, i: 0.2 }))
       && fin(E.hall({ prop: 'Xe', Vd: 10, Jd: 0, phiC: 15, i: 0.2, Z: 2 })), '');
   }
+
+  // ---- electromagnetic thrusters (lecture 25)
+  {
+    const p = E.maecker({ J: 20e3, ra: 0.05, rc: 0.01 });
+    rel('Maecker parts sum to the total', p.blowCyl + p.blowCone + p.pump, p.F, 1e-12);
+    rel('Maecker: F ∝ J²', E.maecker({ J: 40e3, ra: 0.05, rc: 0.01 }).F / p.F, 4, 1e-12);
+    rel('Maecker pumping part = μJ²/8π', p.pump, E.MU0 * 20e3 ** 2 / (8 * Math.PI), 1e-12);
+    rel('Maecker total = (μJ²/4π)(ln(ra/rc) + 3/4)', p.F, E.MU0 * 20e3 ** 2 / (4 * Math.PI) * (Math.log(5) + 0.75), 1e-12);
+    rel('railgun F = LJB', E.railgun({ L: 0.1, J: 1e5, B: 2 }), 2e4, 1e-12);
+    const l = E.lfa({ J: 20e3, ra: 0.05, rc: 0.01, mdot: 6e-3, V: 150 });
+    rel('LFA: uₑ = F/ṁ and P = VJ', l.ue * 6e-3 + l.P, p.F + 150 * 20e3, 1e-12);
+    rel('PPT: time-averaged thrust = impulse bit × rate', E.ppt({ Ibit: 1e-3, rate: 2 }).Fmean, 2e-3, 1e-12);
+    const z = E.lfa({ J: 20e3, ra: 0.05, rc: 0.01, mdot: 0, V: 150 });
+    log('electromagnetic: finite at extremes (ṁ → 0 leaves uₑ undefined, not Infinity)', !Number.isFinite(z.ue) && z.ue !== Infinity && Number.isFinite(z.F)
+      && fin(E.maecker({ J: 0, ra: 0.05, rc: 0.05 })) && fin(E.lfa({ J: 1e6, ra: 0.5, rc: 0.001, mdot: 1, V: 1000 })), '');
+  }
 }

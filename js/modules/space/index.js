@@ -10,6 +10,7 @@ const TABS = [
   { id: 'particles', label: 'Charged particles', load: () => import('./particlesTab.js').then(m => m.particlesTab) },
   { id: 'ion', label: 'Ion engines', load: () => import('./ionTab.js').then(m => m.ionTab) },
   { id: 'hall', label: 'Hall thrusters', load: () => import('./hallTab.js').then(m => m.hallTab) },
+  { id: 'em', label: 'Electromagnetic', load: () => import('./emTab.js').then(m => m.emTab) },
 ];
 
 export const spaceModule = tabbedModule({

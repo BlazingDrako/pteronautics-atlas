@@ -274,3 +274,22 @@ export const HALL_REFERENCE = [
   { name: 'X2', channels: 2, P: 10000, F: 0.5, Isp: 2000, Vd: 300, note: 'first nested-channel Hall thruster, PEPL' },
   { name: 'X3', channels: 3, P: 100000, F: 5.4, Isp: 2650, Vd: 400, note: '100 kW class, three nested channels, 5.4 N' },
 ];
+
+// ---------- electromagnetic thrusters (lecture 25) ----------
+// force on a conductor of length L carrying J across a field B
+export const railgun = ({ L, J, B }) => L * J * B;
+// Maecker (1955) self-field thrust of a coaxial Lorentz force accelerator, in its three parts:
+// cylindrical blowing (μJ²/4π)ln(r_a/r_c), conical-tip blowing (μJ²/4π)(1/4), pumping on the cathode face μJ²/8π
+export function maecker({ J, ra, rc }) {
+  const k = MU0 * J * J / (4 * Math.PI), blowCyl = k * Math.log(Math.max(ra / rc, 1)), blowCone = k / 4, pump = k / 2;
+  return { blowCyl, blowCone, pump, F: blowCyl + blowCone + pump, k };
+}
+// the parabolic pressure rise on the cathode face, p − p₀ = (μJ²/4π²r_c²)[1 − (r/r_c)²]
+export const pumpPressure = ({ J, rc, r }) => MU0 * J * J / (4 * Math.PI ** 2 * rc * rc) * (1 - Math.min(1, (r / rc) ** 2));
+// a self-field LFA: thrust from Maecker, exhaust speed F/ṁ, power V·J at the arc voltage the user sets
+export function lfa({ J, ra, rc, mdot, V }) {
+  const m = maecker({ J, ra, rc }), ue = mdot > 0 ? m.F / mdot : NaN, P = V * J;
+  return { ...m, ue, Isp: ue / G0, Pj: mdot > 0 ? 0.5 * m.F * ue : NaN, P, FP: P > 0 ? m.F / P : 0, eta: mdot > 0 && P > 0 ? 0.5 * m.F * ue / P : NaN };
+}
+// a pulsed device: the pulse repetition rate sets the time-averaged thrust
+export const ppt = ({ Ibit, rate }) => ({ Fmean: Ibit * rate });

@@ -1157,3 +1157,4 @@ body.on-home .bp-title, body.on-home .mc-met { bottom: calc(var(--s7) + var(--s5
 .sp-atten-scale { display: flex; justify-content: space-between; font-size: var(--fs-label); color: var(--text-3); margin-top: var(--s1); }
 .sp-bar i.over { background: var(--hl); }
 .sp-cathode { height: 240px; }
+.sp-bar i.warm { background: var(--t-2); }

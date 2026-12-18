@@ -38,3 +38,7 @@ following Aero 335 lectures 21–26. Physics in `js/solvers/nuclear.js`, `js/sol
   anode to change the discharge voltage. Electron and ion Larmor radii against the channel, a labelled hollow-cathode
   schematic with Richardson emission for LaB₆ and BaO-W inserts, performance against discharge voltage, and
   representative single- and nested-channel thrusters.
+- **Electromagnetic**: a coaxial Lorentz force accelerator in section, working: radial current, azimuthal field marks,
+  j × B arrows that grow with the current, plasma blown downstream and pumped onto the cathode tip with its parabolic
+  pressure profile; railgun and pulsed-plasma sketches; drag the current lead. Maecker's thrust split into cylindrical
+  blowing, conical blowing and pumping, and an electrostatic-against-electromagnetic table that updates.
