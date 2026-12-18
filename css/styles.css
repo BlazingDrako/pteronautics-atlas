@@ -1147,3 +1147,4 @@ body.on-home .bp-title, body.on-home .mc-met { bottom: calc(var(--s7) + var(--s5
 .sp-bar i.hot { background: linear-gradient(90deg, var(--t-1), var(--t-2), var(--t-3)); }
 .sp-bar b { font-weight: 500; color: var(--text); }
 .sp-stage .legend:empty { display: none; }
+.sp-jetmap { height: clamp(360px, 52vh, 560px); }

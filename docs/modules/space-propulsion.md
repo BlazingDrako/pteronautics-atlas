@@ -12,3 +12,7 @@ following Aero 335 lectures 21–26. Physics in `js/solvers/nuclear.js`, `js/sol
   reactor power R_f = n⟨σ_f v⟩N_T w, energy per kilogram, the 200 MeV fission budget, and vacuum Isp, thrust and
   reactor power for hydrogen heated to the core temperature (equilibrium dissociation in the chamber, frozen
   expansion), with the four core classes and NERVA and Timberwind as reference points.
+- **EP fundamentals**: the jet-power map (thrust against exhaust speed, lines of constant jet power from watts to
+  gigawatts) with launch engines, NERVA and electric thrusters as representative reference points and your thruster
+  as a point you drag; power-limited thrust F/P = 2η/uₑ; and propellant plus power-supply mass against exhaust speed
+  with the optimum uₑ = √(2ηΔt/α) marked. Isp and exhaust speed are linked controls.
