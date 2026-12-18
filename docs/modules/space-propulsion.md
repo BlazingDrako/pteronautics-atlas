@@ -48,3 +48,14 @@ following Aero 335 lectures 21–26. Physics in `js/solvers/nuclear.js`, `js/sol
   Lightcraft), a solar sail you can turn with its thrust falling as cos²θ, sail acceleration against distance from the
   Sun with IKAROS, NanoSail-D2 and LightSail-2, and a MagSail whose protons reflect on Larmor semicircles or pass
   through.
+
+Each view has its Concepts chapter (open **Concepts**, or search with ⌘K): the neutron cycle and prompt criticality;
+jet power and the optimum exhaust speed; the high-temperature enthalpy terms and frozen flow; Larmor motion, E×B drift,
+collisions and atomic levels; Child–Langmuir step by step; the Hall current and quasi-neutrality; Ampère's law and the
+Maecker derivation; Gaussian beams and photon momentum.
+
+Checks are in `tests/space.tests.js` (open `/tests/?only=space`); `docs/validation.md` lists them. Two places where
+the app departs from a lecture number on purpose: hydrazine Isp comes from a frozen expansion of the equilibrium
+products and lands within 12% of the lecture's table (its temperatures come from the lecture's own curve fits); and
+the sail, MagSail, ion, Hall and electromagnetic reference craft are representative published figures, labelled as
+such.

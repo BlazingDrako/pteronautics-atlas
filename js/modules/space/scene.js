@@ -29,7 +29,10 @@ export class Scene {
   }
 
   // merge new state and redraw
-  set(patch = {}) { Object.assign(this.state, patch); this.draw(); }
+  set(patch = {}) { Object.assign(this.state, patch); if (this.reduce && this.animated) this.settle(); this.draw(); }
+
+  // reduced motion: no animation, but a frozen frame two seconds in, so moving particles still show
+  settle() { for (let k = 0; k < 40; k++) this.step(0.05); }
 
   // a theme colour, cached until the theme changes
   col(name) { return this.colors[name] || (this.colors[name] = cssVar(name)); }
@@ -68,7 +71,7 @@ export class Scene {
   // advance per frame (subclasses move particles here; dt in seconds, capped)
   step() {}
 
-  animate(on = true) { this.animated = on; if (on) this.loop(); }
+  animate(on = true) { this.animated = on; if (on && this.reduce) this.settle(); if (on) this.loop(); }
 
   loop() {
     if (this.raf || this.reduce || !this.animated) return;

@@ -101,7 +101,7 @@ export class IonScene extends Scene {
     this.accX = X(g2); this.gy0 = Y(2); this.gy1 = Y(-2);
     this.label(g, `Screen grid +${st.Vb.toFixed(0)} V`, X(g1) - 4, Y(2.55), { align: 'right' });
     this.label(g, `Accel grid −${st.Va.toFixed(0)} V`, X(g2) + 4, Y(2.55), { align: 'left', color: '--accent' });
-    this.label(g, `gap ${(st.xa * 1e3).toFixed(2)} mm`, X(g1) - 4, Y(-2) + 18, { align: 'right', color: '--text-3' });
+    this.label(g, `gap ${(st.xa * 1e3).toFixed(2)} mm`, X(g1) - 6, Y(-2) - 8, { align: 'right', color: '--text-3' });
     // neutralizer
     g.fillStyle = this.col('--text-3'); g.fillRect(X(6.6), Y(-2.35), 0.6 * s, 0.25 * s);
     this.label(g, 'Neutralizer', X(6.6), Y(-2.6) + 16, { align: 'left' });

@@ -43,6 +43,7 @@ export class FieldScene extends Scene {
     this.draw();
   }
   // reduced motion: no animation, but a frozen picture with each particle's recent path
+  settle() {}   // still() below draws this scene's frozen frame, with trails
   still() { if (!this.reduce) return; for (const p of [...this.sw.e, ...this.sw.i]) p.trail = []; for (let k = 0; k < TRAIL; k++) this.step(0.05); }
 
   // the time a species needs for one gyration or one crossing, whichever is shorter (s)

@@ -110,7 +110,7 @@ export class MpdScene extends Scene {
     // current lead
     this.lead = { x: X(0.5), y0: Y(0.9), y1: Y(-0.9) };
     g.strokeStyle = this.col('--accent'); g.lineWidth = this.drag ? 5 : 3.5; g.beginPath(); g.moveTo(this.lead.x, this.lead.y0); g.lineTo(this.lead.x, this.lead.y1); g.stroke();
-    this.label(g, `J = ${(this.state.J / 1e3).toFixed(1)} kA`, X(0.5) - 4, Y(-0.9) + 22, { align: 'left', color: '--accent' });
+    this.label(g, `J = ${(this.state.J / 1e3).toFixed(1)} kA`, X(0.5) - 4, Y(-0.9) + 0.12 * s + 16, { align: 'left', color: '--accent' });
     // armature
     const ua = 1.4 + this.arm;
     g.fillStyle = this.col('--t-2'); g.fillRect(X(ua) - 0.15 * s, Y(0.9), 0.3 * s, 1.8 * s);

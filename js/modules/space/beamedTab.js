@@ -42,7 +42,7 @@ export function beamedTab({ keep = o => o } = {}) {
     const s1 = section(S.mode === 'beam' ? 'Beam' : S.mode === 'sail' ? 'Sail' : 'MagSail');
     if (S.mode === 'beam') {
       ctl.w0 = bound(S, 'w0', 'Beam waist w₀', 0.01, 20, { log: true, digits: 3, unit: 'm', onInput: run, tip: 'Radius of the beam at its narrowest, set by the transmitting optics. A wider waist spreads more slowly: half-angle λ/(πw₀).' });
-      ctl.z = bound(S, 'z', 'Range z', 1, 1e7, { log: true, digits: 3, unit: 'km', scale: 1e3, onInput: run });
+      ctl.z = bound(S, 'z', 'Range z', 1, 1e7, { log: true, digits: 0, unit: 'km', scale: 1e3, onInput: run });
       put(s1.body,
         bound(S, 'P0', 'Beam power P₀', 1, 1e6, { log: true, digits: 3, unit: 'kW', scale: 1e3, onInput: run }),
         bound(S, 'lambda', 'Wavelength λ', 0.3, 1e5, { log: true, digits: 3, unit: 'µm', scale: 1e-6, onInput: run, tip: '1.06 µm Nd:YAG, 10.6 µm CO₂; microwaves are centimetres (10⁴ µm and up) and spread far faster.' }),
