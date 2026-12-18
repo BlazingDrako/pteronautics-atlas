@@ -1,6 +1,9 @@
 // Electric propulsion (Aero 335 lectures 21–25): jet power, efficiency and system mass; electrothermal thrusters;
 // charged particles in fields; ion engines; Hall thrusters; electromagnetic thrusters. No DOM.
 
+import { SPECIES, Ru, hRT, sR, cpR } from './thermo.js';
+import { h2Dissociation } from './nuclear.js';
+
 // ---------- constants (lecture 23 quiz table) ----------
 export const QE = 1.6022e-19;    // C
 export const ME = 9.1094e-31;    // kg
@@ -38,4 +41,97 @@ export const EP_REFERENCE = [
   { name: 'RS-25', F: 2.28e6, ue: 452 * G0, kind: 'chemical' },
   { name: 'Merlin 1D', F: 845e3, ue: 282 * G0, kind: 'chemical' },
   { name: 'Saturn V first stage', F: 34e6, ue: 263 * G0, kind: 'chemical' },
+];
+
+// ---------- electrothermal (lectures 21–22) ----------
+export const idealUe = ({ cp, Tc }) => Math.sqrt(2 * cp * Tc);
+export const idealUeGamma = ({ gamma, MW, Tc }) => Math.sqrt(2 * gamma / (gamma - 1) * Ru / MW * Tc);   // MW in kg/mol
+export const efficiency = ({ etaF, etaN, etaH }) => etaF * etaN * etaH;
+
+// species fractions of heated hydrogen per original molecule (L22 p7–12)
+export function hydrogenMix({ a2, a1, a2p, a1p }) {
+  return { alphaE: a2p + a1p, alphaP: 1 + 0.5 * a1 + a2p + 1.5 * a1p, atomCheck: a2 + a2p + 0.5 * a1 + 0.5 * a1p };
+}
+
+// L22 p19–20: chamber enthalpy of partly dissociated H₂ (molecules vibrationally excited, 9/2 kT) and the frozen
+// part ξ of the dissociation energy left in the exhaust. dissoc = fraction of molecules dissociated.
+export const ED_H2 = 4.48 * QE;                       // J per molecule
+const N0_H2 = 1 / (PROPELLANTS.H2 * MU);              // molecules per kg
+export function hydrogenUe({ T, dissoc, xi }) {
+  const d = Math.min(Math.max(dissoc, 0), 1), a2 = 1 - d, a1 = 2 * d, kT = KB * T;
+  const hc = N0_H2 * (a2 * 4.5 * kT + a1 * 2.5 * kT + 0.5 * a1 * ED_H2);
+  const he = 0.5 * xi * a1 * N0_H2 * ED_H2;
+  return { hc, he, ue: Math.sqrt(2 * Math.max(hc - he, 0)), alphaP: 1 + 0.5 * a1 };
+}
+
+// worst-case frozen-flow efficiency η̂_f = (h_c − h_e(ξ = 1))/h_c against Isp (L22 p21): for each Isp find the
+// chamber temperature whose equilibrium exhaust speed gives it, with the equilibrium dissociation at that T and p.
+export function frozenEfficiencyCurve({ p, Isps }) {
+  const at = T => hydrogenUe({ T, dissoc: h2Dissociation(T, p).alpha, xi: 0 });
+  const uMax = at(12000).ue;
+  return Isps.map(Isp => {
+    const ue = Isp * G0;
+    if (!(ue > 0) || ue > uMax) return NaN;
+    let lo = 50, hi = 12000;
+    for (let i = 0; i < 80; i++) { const m = 0.5 * (lo + hi); if (at(m).ue < ue) lo = m; else hi = m; }
+    const T = 0.5 * (lo + hi), r = hydrogenUe({ T, dissoc: h2Dissociation(T, p).alpha, xi: 1 });
+    return (r.hc - r.he) / r.hc;
+  });
+}
+
+// hydrazine N₂H₄ → 4/3(1−x) NH₃ + 1/3(1+2x) N₂ + 2x H₂ (L22 p25–29)
+// adiabatic temperature from the lecture's enthalpy fits (kcal/mol, θ = T/1000 K)
+const HFIT = { NH3: [-16.83, 12.35, 0.983], N2: [-2.83, 7.75, 0.183], H2: [-1.967, 6.60, 0.367] };
+const H_N2H4 = 12;   // kcal/mol, liquid at 298 K
+const MW_N2H4 = 32.045e-3;
+// the lecture's table (p28) at p_e/p_c = 8 × 10⁻⁴: x, T_c, γ, MW (g/mol), Isp (s)
+export const HYDRAZINE_TABLE = [
+  [0, 1659, 1.330, 19.2, 229.4], [0.2, 1502, 1.336, 17.6, 226.9], [0.4, 1343, 1.342, 15.8, 225.4],
+  [0.6, 1182, 1.348, 14.0, 223.6], [0.8, 1023, 1.354, 12.3, 220.9], [1, 863, 1.362, 10.67, 216.7],
+];
+const lerpTable = (x, col) => {
+  const t = HYDRAZINE_TABLE, u = Math.min(Math.max(x, 0), 1) * 5, i = Math.min(4, Math.floor(u)), f = u - i;
+  return t[i][col] + (t[i + 1][col] - t[i][col]) * f;
+};
+export function hydrazine(x, { pr = 8e-4 } = {}) {
+  x = Math.min(Math.max(x, 0), 1);
+  const n = { NH3: 4 / 3 * (1 - x), N2: (1 + 2 * x) / 3, H2: 2 * x }, N = n.NH3 + n.N2 + n.H2;
+  const hfit = th => Object.keys(n).reduce((a, k) => a + n[k] * (HFIT[k][0] + th * (HFIT[k][1] + th * HFIT[k][2])), 0);
+  let lo = 0.2, hi = 3;
+  for (let i = 0; i < 60; i++) { const m = 0.5 * (lo + hi); if (hfit(m) < H_N2H4) lo = m; else hi = m; }
+  const T = 500 * (lo + hi), MW = MW_N2H4 / N;
+  // frozen expansion of that mixture to p_e/p_c with NASA thermo data
+  const sum = f => Object.keys(n).reduce((a, k) => a + n[k] * f(SPECIES[k]), 0);
+  const h = t => sum(sp => hRT(sp, t) * Ru * t), s = t => sum(sp => sR(sp, t) * Ru);
+  const target = s(T) + N * Ru * Math.log(pr);
+  let a = 50, b = T;
+  for (let i = 0; i < 60; i++) { const m = 0.5 * (a + b); if (s(m) < target) a = m; else b = m; }
+  const ue = Math.sqrt(2 * Math.max(h(T) - h(a), 0) / MW_N2H4);
+  const cp = sum(sp => cpR(sp, T)) / N, gamma = cp / (cp - 1);
+  const Gam = Math.sqrt(gamma) * (2 / (gamma + 1)) ** ((gamma + 1) / (2 * (gamma - 1)));
+  const cstar = Math.sqrt(Ru / MW * T) / Gam;
+  return { T, MW, gamma, ue, Isp: ue / G0, cstar, Te: a, moles: n,
+    IspTable: lerpTable(x, 4), gammaTable: lerpTable(x, 2), MWTable: lerpTable(x, 3) / 1000 };
+}
+
+// hydrazine resistojet with a matched nozzle and negligible gas-generator enthalpy difference (L22 p34)
+export const resistojetIsp = ({ etaHx, P0, F }) => 2 * etaHx * P0 / (G0 * F);
+
+// thermionic emission (Richardson–Dushman, L22 p41): φ in eV, A/m²; Schottky-lowered work function
+export const richardson = ({ T, phi, Ar = 60e4 }) => Ar * T * T * Math.exp(-phi * QE / (KB * T));
+export const phiEff = ({ phiW, E }) => phiW - Math.sqrt(QE * Math.max(E, 0) / (4 * Math.PI * EPS0));
+
+// regions of the electrical discharge V–I curve (L22 p40)
+export const DISCHARGE_REGIONS = [
+  { id: 'O–A', label: 'stray charge' }, { id: 'A–B', label: '1st Townsend (current ∝ external ionization)' },
+  { id: 'B–C', label: '2nd Townsend (cathode secondary emission)' }, { id: 'C–D', label: 'sparking and breakdown (Paschen)' },
+  { id: 'D–E', label: 'normal glow (constant j, hot electrons, cold ions)' }, { id: 'F–G', label: 'glow-to-arc transition' },
+  { id: 'G–H', label: 'arc (resistance falls as current rises)' },
+];
+
+// electrothermal devices quoted in the lectures (reference points)
+export const ET_REFERENCE = [
+  { name: 'MR-501B resistojet', type: 'resistojet', prop: 'N2H4', P: 500, F: 0.36, Isp: 303, note: 'hydrazine, ≤ 360 mN' },
+  { name: 'MR-5510 arcjet', type: 'arcjet', prop: 'N2H4', P: 2000, F: 0.26, Isp: 600, note: '2 kW, ≤ 260 mN, ≥ 600 s; over 64 flown since 1994' },
+  { name: 'VASIMR VX-50', type: 'rf', prop: 'Ar', P: 50000, F: 0.5, Isp: 5000, note: 'helicon + ion cyclotron heating, 4 000–10 000 s' },
 ];

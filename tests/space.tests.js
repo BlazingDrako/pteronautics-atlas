@@ -31,4 +31,29 @@ export function spaceTests(log) {
   rel('jet power = ½ F uₑ', E.jetPower(0.2, 30000), 3000, 1e-12);
   log('EP fundamentals: finite at extremes', [0.01, 1].every(eta => fin(E.systemMass({ F: 0.1, ue: 3e4, eta, alpha: 1e-3, dt: 86400 })))
     && Number.isFinite(E.optimumUe({ eta: 0.01, alpha: 1, dt: 86400 })), '');
+
+  // ---- electrothermal (lectures 21–22)
+  rel('L21: H₂ at 3000 K, cp 2e4 → uₑ ≈ 11 km/s', E.idealUe({ cp: 2e4, Tc: 3000 }), 10954, 0.01);
+  rel('L22: 60 % dissociated H₂, ξ = 0 → 1.95e4 m/s', E.hydrogenUe({ T: 3000, dissoc: 0.6, xi: 0 }).ue, 1.95e4, 0.02);
+  rel('L22: 60 % dissociated H₂, ξ = 1 → 1.10e4 m/s', E.hydrogenUe({ T: 3000, dissoc: 0.6, xi: 1 }).ue, 1.10e4, 0.02);
+  near('L22: worked species fractions conserve atoms', E.hydrogenMix({ a2: 0.3, a1: 0.4, a2p: 0.3, a1p: 0.4 }).atomCheck, 1, 1e-12);
+  near('L22: efficiency is the product of the three', E.efficiency({ etaF: 0.8, etaN: 0.9, etaH: 0.75 }), 0.54, 1e-12);
+  const HZ = [[0, 1659, 229.4], [0.2, 1502, 226.9], [0.4, 1343, 225.4], [0.6, 1182, 223.6], [0.8, 1023, 220.9], [1, 863, 216.7]];
+  for (const [x, T, Isp] of HZ) {
+    const r = E.hydrazine(x);
+    near(`L22: hydrazine x = ${x}, adiabatic T`, r.T, T, 5);
+    near(`L22: hydrazine x = ${x}, table Isp`, r.IspTable, Isp, 1e-9);
+    rel(`hydrazine x = ${x}: frozen-expansion Isp near the table`, r.Isp, Isp, 0.12);
+  }
+  const hzI = HZ.map(([x]) => E.hydrazine(x).Isp);
+  log('L22: hydrazine Isp is best at x → 0 and falls with x', hzI.every((v, i) => i === 0 || v < hzI[i - 1]), hzI.map(v => v.toFixed(1)).join(' '));
+  const xs = Array.from({ length: 21 }, (_, i) => i / 20), cs = xs.map(x => E.hydrazine(x).cstar), xm = xs[cs.indexOf(Math.max(...cs))];
+  log('L22: hydrazine c* peaks near x ≈ 0.3', xm >= 0.2 && xm <= 0.4, `peak at x = ${xm}`);
+  const Is = [800, 1200, 1600], lo = E.frozenEfficiencyCurve({ p: 0.01 * 101325, Isps: Is }), hi = E.frozenEfficiencyCurve({ p: 1 * 101325, Isps: Is });
+  log('η̂_f falls with Isp and rises with pressure', lo[0] > lo[2] && hi.every((v, i) => v > lo[i]), `0.01 atm ${lo.map(v => v.toFixed(2))}, 1 atm ${hi.map(v => v.toFixed(2))}`);
+  rel('L22: resistojet Isp = 2η P₀/(g₀F)', E.resistojetIsp({ etaHx: 0.8, P0: 500, F: 0.25 }), 2 * 0.8 * 500 / (9.80665 * 0.25), 1e-12);
+  log('Schottky lowering raises emission', E.richardson({ T: 3000, phi: E.phiEff({ phiW: 4.5, E: 1e8 }) }) > E.richardson({ T: 3000, phi: 4.5 }), '');
+  log('electrothermal: finite at extremes', [300, 5000].every(T => fin(E.hydrogenUe({ T, dissoc: 0.99, xi: 1 })))
+    && [0, 1].every(x => fin(E.hydrazine(x))) && Number.isFinite(E.resistojetIsp({ etaHx: 0.8, P0: 0, F: 0.1 }))
+    && E.frozenEfficiencyCurve({ p: 1, Isps: [100, 5000] }).every(v => Number.isFinite(v) || Number.isNaN(v)), '');
 }
