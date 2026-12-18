@@ -247,3 +247,30 @@ export const ION_REFERENCE = [
   { name: 'Hayabusa μ10', prop: 'Xe', D: 0.10, P: 350, F: 0.008, Isp: 3000, Vb: 1500, note: 'microwave discharge, 8 mN' },
   { name: 'Artemis RIT-10', prop: 'Xe', D: 0.10, P: 450, F: 0.015, Isp: 3000, Vb: 1200, note: 'RF ion engine, rescued Artemis to GEO' },
 ];
+
+// ---------- Hall thrusters and hollow cathodes (lecture 24) ----------
+// the anode floats at φ_a = V_d − |φ_c|; a fraction i of the discharge current is electrons reaching the anode
+export function hall({ prop = 'Xe', Vd, Jd, phiC, i, Z = 1 }) {
+  const M = (typeof prop === 'number' ? prop : PROPELLANTS[prop] ?? 131.29) * MU;
+  const phiA = Math.max(Vd - Math.abs(phiC), 0), fi = 1 - Math.min(Math.max(i, 0), 1), J = Math.max(Jd, 0);
+  const ui = Math.sqrt(2 * Z * QE * phiA / M), F = fi * J * Math.sqrt(2 * M * phiA / (Z * QE));
+  const Pj = fi * J * phiA, P = J * Vd;
+  return { phiA, ui, Isp: ui / G0, F, Pj, P, Jb: fi * J, eta: P > 0 ? Pj / P : 0, FP: P > 0 ? F / P : 0 };
+}
+// insert materials: φ_eff = φ₀ + αT (lecture 24 p36); Tmax a representative upper operating temperature
+export const CATHODE_MATERIALS = {
+  LaB6: { label: 'LaB₆', phi0: 2.66, alpha: 1.23e-4, Tmax: 2000, note: 'lanthanum hexaboride: robust against poisoning, runs hot' },
+  BaOW: { label: 'BaO-W 411', phi0: 1.67, alpha: 2.82e-4, Tmax: 1400, note: 'tungsten impregnated with BaO, CaO, Al₂O₃: emits at lower temperature, sensitive to contamination' },
+};
+export function richardsonCathode({ material = 'LaB6', T, lambdaR = 0.5 }) {
+  const m = CATHODE_MATERIALS[material] ?? CATHODE_MATERIALS.LaB6, phi = m.phi0 + m.alpha * T;
+  return lambdaR * 120e4 * T * T * Math.exp(-phi * QE / (KB * Math.max(T, 1)));
+}
+// Hall thrusters (representative published values)
+export const HALL_REFERENCE = [
+  { name: 'SPT-100', channels: 1, P: 1350, F: 0.083, Isp: 1600, Vd: 300, note: 'Fakel; 1.35 kW, 83 mN, 1600 s; hundreds flown' },
+  { name: 'NASA-173Mv1', channels: 1, P: 5000, F: 0.3, Isp: 2600, Vd: 600, note: 'research thruster, PEPL; high specific impulse' },
+  { name: 'NASA-457', channels: 1, P: 50000, F: 2.3, Isp: 3000, Vd: 500, note: '50 kW class, 2.3 N' },
+  { name: 'X2', channels: 2, P: 10000, F: 0.5, Isp: 2000, Vd: 300, note: 'first nested-channel Hall thruster, PEPL' },
+  { name: 'X3', channels: 3, P: 100000, F: 5.4, Isp: 2650, Vd: 400, note: '100 kW class, three nested channels, 5.4 N' },
+];

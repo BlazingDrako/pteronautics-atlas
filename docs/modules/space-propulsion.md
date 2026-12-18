@@ -33,3 +33,8 @@ following Aero 335 lectures 21–26. Physics in `js/solvers/nuclear.js`, `js/sol
   screen grid and the thrust-density readout turns coral. The Child–Langmuir potential across the gap against the
   vacuum profile, current density against j_max, perveance, the efficiency breakdown, the lecture 23 quiz preset
   and representative flown engines.
+- **Hall thrusters**: a Hall thruster in section, working: gas from the anode, a radial field near the exit, the
+  azimuthal Hall current shown end-on, ions leaving in a divergence cone, nested channels drawn concentric; drag the
+  anode to change the discharge voltage. Electron and ion Larmor radii against the channel, a labelled hollow-cathode
+  schematic with Richardson emission for LaB₆ and BaO-W inserts, performance against discharge voltage, and
+  representative single- and nested-channel thrusters.

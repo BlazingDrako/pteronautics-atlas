@@ -110,4 +110,19 @@ export function spaceTests(log) {
     log('ion engine: efficiencies between 0 and 1', [w.etaU, w.etaEl, w.eta].every(v => v > 0 && v <= 1), `η_u ${w.etaU.toFixed(3)}, η_el ${w.etaEl.toFixed(3)}`);
     log('ion engine: finite at extremes', fin(E.ionEngine({ prop: 'Xe', Vb: 100, Va: 0, xa: 0.2e-3, D: 0.05, F: 0 })) && fin(E.ionEngine({ prop: 'Ar', Vb: 5000, Va: -500, xa: 5e-3, D: 0.5, F: 2 })), '');
   }
+
+  // ---- Hall thrusters and hollow cathodes (lecture 24)
+  {
+    const h = E.hall({ prop: 'Xe', Vd: 300, Jd: 4.5, phiC: 15, i: 0.2 });
+    rel('Hall: η = (1−i)(1−|φc|/Vd)', h.eta, 0.8 * (1 - 15 / 300), 1e-12);
+    rel('Hall: Pj = (1−i) Jd φa equals ½ F uᵢ', h.Pj, 0.5 * h.F * h.ui, 1e-9);
+    rel('Hall: uᵢ = √(2⟨Z⟩qφa/M)', h.ui, Math.sqrt(2 * E.QE * 285 / (131.29 * E.MU)), 1e-9);
+    const C = E.CATHODE_MATERIALS;
+    log('LaB₆ emits less than BaO-W at 1500 K but survives hotter',
+      E.richardsonCathode({ material: 'LaB6', T: 1500 }) < E.richardsonCathode({ material: 'BaOW', T: 1500 }) && C.LaB6.Tmax > C.BaOW.Tmax, '');
+    rel('Richardson with φ_eff = φ₀ + αT: LaB₆ at 1700 K', E.richardsonCathode({ material: 'LaB6', T: 1700 }),
+      0.5 * 120e4 * 1700 ** 2 * Math.exp(-(2.66 + 1.23e-4 * 1700) * E.QE / (E.KB * 1700)), 1e-9);
+    log('hall: finite at extremes', fin(E.hall({ prop: 'Xe', Vd: 300, Jd: 4.5, phiC: 15, i: 1 })) && fin(E.hall({ prop: 'Kr', Vd: 15, Jd: 4.5, phiC: 15, i: 0.2 }))
+      && fin(E.hall({ prop: 'Xe', Vd: 10, Jd: 0, phiC: 15, i: 0.2, Z: 2 })), '');
+  }
 }
