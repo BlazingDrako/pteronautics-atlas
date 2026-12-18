@@ -17,14 +17,28 @@ class LevelLadder extends Scene {
   paint(g, b) {
     const { n1, n2 } = this.state, E1 = -E.RYDBERG_EV, x0 = b.x + 70, x1 = b.x + b.w - 120;
     const Y = e => b.y + 8 + (b.h - 30) * (e / E1);          // 0 eV at the top, −13.6 eV at the bottom
+    const tags = [];   // labels to place: the upper levels bunch together, so they are spread apart below
     for (let n = 1; n <= 7; n++) {
       const e = E.bohrLevel(n) / E.QE, y = Y(e), on = n === n1 || n === n2;
       g.strokeStyle = this.col(on ? '--accent' : '--line-strong'); g.lineWidth = on ? 2.4 : 1.2;
       g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
-      if (n <= 4 || on) { this.label(g, `n = ${n}`, x0 - 8, y + 5, { align: 'right', color: on ? '--text' : '--text-3' }); this.label(g, `${e.toFixed(2)} eV`, x1 + 8, y + 5, { color: '--text-3' }); }
+      if (n <= 3 || on) tags.push({ y, l: `n = ${n}`, r: `${e.toFixed(2)} eV`, on });
     }
     const yi = Y(0); g.strokeStyle = this.col('--text-2'); g.setLineDash([5, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(x0, yi); g.lineTo(x1, yi); g.stroke(); g.setLineDash([]);
-    this.label(g, 'ionized (n = ∞)', x1 + 8, yi + 5, { color: n1 >= INF ? '--text' : '--text-3' });
+    tags.push({ y: yi, l: 'n = ∞', r: 'ionized, 0 eV', on: n1 >= INF });
+    // keep every label at least one line apart: push down from the top, then back up from the bottom edge
+    const GAP = 14, top = b.y + 10, bottom = b.y + b.h - 4;
+    tags.sort((a, c) => a.y - c.y);
+    tags.forEach((t, i) => { t.ly = Math.max(t.y, i ? tags[i - 1].ly + GAP : top); });
+    for (let i = tags.length - 1; i >= 0; i--) t_up(i);
+    function t_up(i) { const lim = i === tags.length - 1 ? bottom : tags[i + 1].ly - GAP; if (tags[i].ly > lim) tags[i].ly = lim; }
+    g.strokeStyle = this.col('--line-strong'); g.lineWidth = 1;
+    for (const t of tags) {
+      const moved = Math.abs(t.ly - t.y) > 1;
+      if (moved) { g.beginPath(); g.moveTo(x0 - 2, t.y); g.lineTo(x0 - 6, t.ly); g.moveTo(x1 + 2, t.y); g.lineTo(x1 + 6, t.ly); g.stroke(); }
+      this.label(g, t.l, x0 - 9, t.ly + 5, { align: 'right', color: t.on ? '--text' : '--text-3' });
+      this.label(g, t.r, x1 + 9, t.ly + 5, { color: t.on ? '--text' : '--text-3' });
+    }
     // the transition arrow, downward: emission of a photon
     const ya = n1 >= INF ? yi : Y(E.bohrLevel(n1) / E.QE), yb = Y(E.bohrLevel(n2) / E.QE), ax = (x0 + x1) / 2;
     g.strokeStyle = this.col('--hl'); g.fillStyle = this.col('--hl'); g.lineWidth = 2;

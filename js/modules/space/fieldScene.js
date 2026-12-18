@@ -5,6 +5,7 @@
 // sideways at E/B, wrapping around (in a Hall thruster that drift closes on itself around the annulus): they are
 // trapped. Ions are 1823 × 131 times heavier per charge and barely bend: they leave. Drag the E arrow or the B mark.
 import { Scene } from './scene.js';
+import { cssVar } from '../../lib/ui.js';
 import * as E from '../../solvers/electric.js';
 
 const N = 14, TRAIL = 46;
@@ -85,7 +86,17 @@ export class FieldScene extends Scene {
 
   paint(g, b) {
     const st = this.state, ion = this.ion(), el = E.species('e');
-    const gap = 26, pw = Math.min((b.w - gap) / 2, b.h - 56), y0 = b.y + 30 + Math.max(0, (b.h - 56 - pw) / 2);
+    // rows: a caption line, then the E label and arrow above each box; under each box the title with the B mark,
+    // then the Larmor radius, then the slow-down factor, each on its own line so nothing overlaps
+    const gap = 30, HEAD = 50;
+    g.save(); g.font = `500 ${cssVar('--fs-label')} ${cssVar('--font')}`;
+    const fits = (t, w) => g.measureText(t).width <= w;
+    const pick = (w, ...opts) => opts.find(t => fits(t, w)) || opts[opts.length - 1];
+    // on a narrow screen the box title and the B mark do not share a line: the B mark gets a line of its own
+    const ownB = !fits(`${ion.label} ions    B = ${fmtB(st.B)}`, (b.w - gap) / 2 - 24);
+    g.restore();
+    const FOOT = ownB ? 78 : 60;
+    const pw = Math.max(40, Math.min((b.w - gap) / 2, b.h - HEAD - FOOT)), y0 = b.y + HEAD + Math.max(0, (b.h - HEAD - FOOT - pw) / 2);
     const x0 = b.x + (b.w - (2 * pw + gap)) / 2;
     this.bHit = [];
     const panel = (px, kind, sp, colName) => {
@@ -106,9 +117,9 @@ export class FieldScene extends Scene {
       this.label(g, `E = ${fmtE(st.E)}`, px + 12, ay - 4, { color: '--accent' });
       if (kind === 'e') this.eHit = { x0: px, x1: px + pw, y: ay };
       // B mark (draggable)
-      const bx = px + pw - 18, by = y0 + pw + 22;
+      const bx = px + pw - 9, by = y0 + pw + (ownB ? 66 : 12);
       g.strokeStyle = this.col('--text'); g.lineWidth = 1.6; g.beginPath(); g.arc(bx, by, 7, 0, 7); g.moveTo(bx - 5, by - 5); g.lineTo(bx + 5, by + 5); g.moveTo(bx + 5, by - 5); g.lineTo(bx - 5, by + 5); g.stroke();
-      this.label(g, `B = ${fmtB(st.B)}`, bx - 12, by + 5, { align: 'right' });
+      this.label(g, `B = ${fmtB(st.B)}`, bx - 12, by + 6, { align: 'right' });
       this.bHit.push({ x: bx, y: by });
       // Larmor circle at the starting speed, if it fits
       const rL = E.larmor({ u: st.u0, q: sp.q, m: sp.m, B: st.B });
@@ -130,8 +141,9 @@ export class FieldScene extends Scene {
       // titles and readouts
       const Om = E.cyclotron({ q: sp.q, m: sp.m, B: st.B });
       this.label(g, kind === 'e' ? 'Electrons' : `${sp.label} ions`, px, y0 + pw + 18, { color: '--text' });
-      const rTxt = rL > 10 * D ? `r_L ${fmtL(rL)}: far wider than the box` : `r_L ${fmtL(rL)}`;
-      this.label(g, `${rTxt} · slowed ${slow(this.tau(sp))}`, px, y0 + pw + 34, { color: '--text-3' });
+      const rTxt = rL > 10 * D ? pick(pw, `r_L ${fmtL(rL)}: far wider than the box`, `r_L ${fmtL(rL)} ≫ box`, `r_L ${fmtL(rL)}`) : `r_L ${fmtL(rL)}`;
+      this.label(g, rTxt, px, y0 + pw + 35, { color: '--text-3' });
+      this.label(g, pick(pw, `slowed ${slow(this.tau(sp))} to watch`, `slowed ${slow(this.tau(sp))}`), px, y0 + pw + 51, { color: '--text-3' });
       return Om;
     };
     panel(x0, 'e', el, '--v-1');
@@ -144,7 +156,8 @@ export class FieldScene extends Scene {
       g.beginPath(); g.moveTo(mx, y0 + pw * 0.7); g.lineTo(mx - 5, y0 + pw * 0.62); g.lineTo(mx + 5, y0 + pw * 0.62); g.fill();
       this.label(g, 'E×B', mx, y0 + pw * 0.28, { align: 'center' });
     }
-    this.label(g, `Both boxes ${fmtL(st.D)} across: an ion crossing one falls through ${fmtV(st.E * st.D)}`, b.x + b.w / 2, b.y + 14, { align: 'center', color: '--text-3' });
+    this.label(g, pick(2 * pw + gap, `Both boxes ${fmtL(st.D)} across: an ion crossing one falls through ${fmtV(st.E * st.D)}`, `Boxes ${fmtL(st.D)} across = ${fmtV(st.E * st.D)} drop`),
+      x0 + pw + gap / 2, b.y + 16, { align: 'center', color: '--text-3' });
   }
 }
 const fmtE = v => v >= 1e3 ? (v / 1e3).toPrecision(3) + ' kV/m' : v.toPrecision(3) + ' V/m';
