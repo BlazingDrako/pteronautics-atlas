@@ -42,3 +42,9 @@ following Aero 335 lectures 21–26. Physics in `js/solvers/nuclear.js`, `js/sol
   j × B arrows that grow with the current, plasma blown downstream and pumped onto the cathode tip with its parabolic
   pressure profile; railgun and pulsed-plasma sketches; drag the current lead. Maecker's thrust split into cylindrical
   blowing, conical blowing and pumping, and an electrostatic-against-electromagnetic table that updates.
+- **Beamed & sails**: a Gaussian beam spreading from its waist past the Rayleigh range to a receiver that lights up
+  with the photons it catches, with the intensity profile across the beam; drag the waist and the receiver. Received
+  power against range, laser-launch coupling against Isp with lines of constant efficiency (and the Apollo
+  Lightcraft), a solar sail you can turn with its thrust falling as cos²θ, sail acceleration against distance from the
+  Sun with IKAROS, NanoSail-D2 and LightSail-2, and a MagSail whose protons reflect on Larmor semicircles or pass
+  through.

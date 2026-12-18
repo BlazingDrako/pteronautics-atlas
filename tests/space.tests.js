@@ -2,6 +2,7 @@
 // worked examples in the Aero 335 lectures 21–26.
 import * as N from '../js/solvers/nuclear.js';
 import * as E from '../js/solvers/electric.js';
+import * as B from '../js/solvers/beamed.js';
 export function spaceTests(log) {
   const near = (name, v, ref, tol) => log(name, Math.abs(v - ref) <= tol, `got ${(+v).toPrecision(6)}, expected ${ref} (±${tol})`);
   const rel = (name, v, ref, r) => log(name, Math.abs(v - ref) <= r * Math.abs(ref), `got ${(+v).toPrecision(6)}, expected ${(+ref).toPrecision(6)} (±${r * 100}%)`);
@@ -140,5 +141,24 @@ export function spaceTests(log) {
     const z = E.lfa({ J: 20e3, ra: 0.05, rc: 0.01, mdot: 0, V: 150 });
     log('electromagnetic: finite at extremes (ṁ → 0 leaves uₑ undefined, not Infinity)', !Number.isFinite(z.ue) && z.ue !== Infinity && Number.isFinite(z.F)
       && fin(E.maecker({ J: 0, ra: 0.05, rc: 0.05 })) && fin(E.lfa({ J: 1e6, ra: 0.5, rc: 0.001, mdot: 1, V: 1000 })), '');
+  }
+
+  // ---- beamed energy and sails (lecture 26)
+  {
+    rel('L26: mirror sail Cm = 6.67 nN/W', B.photonCm(1), 6.6713e-9, 1e-4);
+    rel('L26: absorber Cm = 1/c', B.photonCm(0), 1 / B.C, 1e-12);
+    rel('L26: 9.11 µN/m² at 1 AU', B.sail({ A: 1, reflect: 1, au: 1, sigma: 1 }).F, 9.113e-6, 1e-3);
+    rel('sail thrust falls as 1/r²', B.sail({ A: 1, reflect: 1, au: 2, sigma: 1 }).F * 4, B.sail({ A: 1, reflect: 1, au: 1, sigma: 1 }).F, 1e-12);
+    const w0 = 0.5, lambda = 1.06e-6, z0 = B.rayleigh({ w0, lambda });
+    rel('Rayleigh range z₀ = πw₀²/λ', z0, Math.PI * w0 * w0 / lambda, 1e-12);
+    rel('spot at z₀ is √2 w₀', B.spot({ w0, lambda, z: z0 }), Math.SQRT2 * w0, 1e-12);
+    rel('far-field half-angle λ/(πw₀)', B.halfAngle({ w0, lambda }), lambda / (Math.PI * w0), 1e-12);
+    const near_ = B.receivedFraction({ w0: 1, lambda, z: 1e3, R: 5 }), far = B.receivedFraction({ w0: 1, lambda, z: 1e12, R: 5 });
+    log('received fraction → 1 as Kp → 0 and → 0 as Kp → ∞', near_.frac > 0.999999 && far.frac < 1e-6 && far.Kp > near_.Kp, `${near_.frac} ${far.frac}`);
+    rel('received fraction = 1 − exp(−2π²/Kp²)', B.receivedFraction({ w0: 1, lambda, z: 1e7, R: 2 }).frac, 1 - Math.exp(-2 * Math.PI ** 2 / (lambda * 1e7 / 2) ** 2), 1e-12);
+    log('MagSail reflects protons only when r_L ≪ R', B.magsail({ B: 1e-5, R: 50e3 }).reflects && !B.magsail({ B: 1e-8, R: 50e3 }).reflects, '');
+    rel('laser Isp = √(2kT/M)/g₀', B.laserIsp({ T: 2e4, M: 0.028 }), Math.sqrt(2 * 8.314462618 * 2e4 / 0.028) / 9.80665, 1e-6);
+    log('beamed: finite at extremes', fin(B.receivedFraction({ w0: 1, lambda, z: 0, R: 5 })) && fin(B.receivedFraction({ w0: 1, lambda, z: 1e6, R: 0 }))
+      && fin(B.spot({ w0: 1, lambda, z: 0 })) && fin(B.intensity({ P0: 1e6, w0: 1, lambda, r: 0, z: 0 })), '');
   }
 }

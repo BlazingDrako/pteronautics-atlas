@@ -11,6 +11,7 @@ const TABS = [
   { id: 'ion', label: 'Ion engines', load: () => import('./ionTab.js').then(m => m.ionTab) },
   { id: 'hall', label: 'Hall thrusters', load: () => import('./hallTab.js').then(m => m.hallTab) },
   { id: 'em', label: 'Electromagnetic', load: () => import('./emTab.js').then(m => m.emTab) },
+  { id: 'beamed', label: 'Beamed & sails', load: () => import('./beamedTab.js').then(m => m.beamedTab) },
 ];
 
 export const spaceModule = tabbedModule({
