@@ -1137,3 +1137,13 @@ body.on-home .bp-title, body.on-home .mc-met { bottom: calc(var(--s7) + var(--s5
 .gb-menu-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); margin-top: var(--s5); padding-top: var(--s3); border-top: 1px solid var(--line); }
 .gb-menu-foot a { margin: 0; }
 .gb-credit { font-size: var(--fs-label); color: var(--text-3); }
+
+/* ---------- Space Propulsion ---------- */
+.sp-stage { min-height: 320px; height: clamp(320px, 46vh, 520px); flex: none; position: relative; }
+.sp-stage canvas { display: block; touch-action: none; }
+.sp-bars { display: grid; gap: var(--s3); padding: var(--s2) 0; }
+.sp-bar { display: grid; grid-template-columns: minmax(0, 10em) minmax(0, 1fr) auto; gap: var(--s3); align-items: center; font-size: var(--fs-control); color: var(--text-2); }
+.sp-bar i { display: block; height: 10px; border-radius: var(--r-pill); background: var(--accent); }
+.sp-bar i.hot { background: linear-gradient(90deg, var(--t-1), var(--t-2), var(--t-3)); }
+.sp-bar b { font-weight: 500; color: var(--text); }
+.sp-stage .legend:empty { display: none; }

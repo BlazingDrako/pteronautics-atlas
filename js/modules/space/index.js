@@ -3,7 +3,9 @@
 import { tabbedModule } from '../../lib/tabbed.js';
 import { chapters, concepts } from './learn.js';
 
-const TABS = [];
+const TABS = [
+  { id: 'nuclear', label: 'Nuclear thermal', load: () => import('./nuclearTab.js').then(m => m.nuclearTab) },
+];
 
 export const spaceModule = tabbedModule({
   id: 'space', title: 'Space Propulsion',

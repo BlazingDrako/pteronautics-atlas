@@ -5,3 +5,10 @@
 The engines that work once you are in space: nuclear thermal rockets, electric propulsion and beamed propulsion,
 following Aero 335 lectures 21–26. Physics in `js/solvers/nuclear.js`, `js/solvers/electric.js` and
 `js/solvers/beamed.js` (no DOM); every device view opens on the device drawn working.
+
+- **Nuclear thermal**: a solid-core NTR in section, working: hydrogen cools the nozzle and reflector, heats in the
+  fuel channels and leaves through the nozzle, coloured by temperature; drag a control drum to change k and watch the
+  fission sparks and the neutron population respond. The six-factor formula, prompt criticality (n/n₀ = k^(t/τ)),
+  reactor power R_f = n⟨σ_f v⟩N_T w, energy per kilogram, the 200 MeV fission budget, and vacuum Isp, thrust and
+  reactor power for hydrogen heated to the core temperature (equilibrium dissociation in the chamber, frozen
+  expansion), with the four core classes and NERVA and Timberwind as reference points.

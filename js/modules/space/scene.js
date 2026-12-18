@@ -31,6 +31,13 @@ export class Scene {
   // a theme colour, cached until the theme changes
   col(name) { return this.colors[name] || (this.colors[name] = cssVar(name)); }
 
+  // a theme colour as [r, g, b], for drawing it with an alpha
+  rgbOf(name) {
+    const c = this.col(name);
+    if (c.startsWith('#')) { const n = parseInt(c.slice(1, 7), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+    return (c.match(/[\d.]+/g) || [128, 128, 128]).slice(0, 3).map(Number);
+  }
+
   // the stage minus what floats over it, with a margin: the rectangle a scene centres its drawing in (css px)
   box(margin = 16) {
     const W = this.el.clientWidth, H = this.el.clientHeight, i = this.ins;
