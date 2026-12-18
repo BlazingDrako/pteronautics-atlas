@@ -177,3 +177,42 @@ export function etPerformance({ prop = 'H2', type = 'arcjet', Tc, pc, P, etaH, e
 }
 const MOLAR = { H2: 2.01588e-3, He: 4.002602e-3, Ar: 39.948e-3, N2: 28.0134e-3, NH3: 17.0305e-3 };
 const molarMassOf = k => MOLAR[k];
+
+// ---------- charged particles (lectures 23–24) ----------
+const SPECIES_ION = { 'H+': 1.00794, 'Ar+': 39.95, 'Kr+': 83.8, 'Xe+': 131.29 };
+// a charged particle: 'e', 'H+', 'Ar+', 'Kr+', 'Xe+' or { A, Z } (mass number and charge number)
+export function species(id) {
+  if (id === 'e') return { m: ME, q: -QE, label: 'e⁻' };
+  if (typeof id === 'object') {
+    const A = Math.max(id.A, 1e-3), Z = id.Z || 1;
+    return { m: A * MU - Z * ME, q: Z * QE, label: `A ${A}, Z ${Z}` };
+  }
+  const A = SPECIES_ION[id] ?? 131.29;
+  return { m: A * MU - ME, q: QE, label: id.replace('+', '⁺') };
+}
+const TINY = 1e-30;
+export const exitSpeed = ({ q, m, dphi }) => Math.sqrt(2 * Math.abs(q) * Math.max(dphi, 0) / m);
+export const cyclotron = ({ q, m, B }) => Math.abs(q) * Math.abs(B) / m;
+export const larmor = ({ u, q, m, B }) => Math.abs(u) / Math.max(cyclotron({ q, m, B }), TINY);
+export const exbDrift = ({ E, B }) => Math.abs(E) / Math.max(Math.abs(B), 1e-12);
+// one Boris step in the plane with B along +z (Birdsall & Langdon): exact gyration, second order in dt
+export function pushParticle(st, { q, m, E, B, dt }) {
+  const k = q * dt / (2 * m);
+  let vx = st.vx + k * E[0], vy = st.vy + k * E[1];
+  const t = k * B, s = 2 * t / (1 + t * t);
+  const px = vx + vy * t, py = vy - vx * t;
+  vx += py * s; vy -= px * s;
+  vx += k * E[0]; vy += k * E[1];
+  return { x: st.x + vx * dt, y: st.y + vy * dt, vx, vy };
+}
+export const meanFreePath = ({ n, Q }) => 1 / Math.max(n * Q, TINY);
+export const collisionFreq = ({ n, Q, v }) => n * Q * v;
+export const thermalSpeed = ({ T, m }) => Math.sqrt(8 * KB * Math.max(T, 0) / (Math.PI * m));
+// hydrogen-like levels E_n = −R∞hc/n² and the photon of a transition n1 → n2
+export const RYDBERG_EV = 13.605693;
+const HC = 6.62607015e-34 * 299792458;
+export const bohrLevel = n => -RYDBERG_EV * QE / (n * n);
+export function photon({ n1, n2 }) {
+  const E = Math.abs(bohrLevel(n2) - bohrLevel(n1));
+  return { E, eV: E / QE, lambda: E > 0 ? HC / E : Infinity };
+}

@@ -1152,3 +1152,6 @@ body.on-home .bp-title, body.on-home .mc-met { bottom: calc(var(--s7) + var(--s5
 .sp-presets { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
 .sp-arcs { height: 300px; }
 .sp-bar i.cool { background: var(--v-1); }
+.sp-ladder { height: 280px; }
+.sp-atten { height: 18px; border-radius: var(--r-pill); margin-top: var(--s3); border: 1px solid var(--line); }
+.sp-atten-scale { display: flex; justify-content: space-between; font-size: var(--fs-label); color: var(--text-3); margin-top: var(--s1); }

@@ -22,3 +22,8 @@ following Aero 335 lectures 21–26. Physics in `js/solvers/nuclear.js`, `js/sol
   frozen against equilibrium exhaust speed, worst-case η̂_f against Isp at three pressures), hydrazine decomposition
   (adiabatic T from the lecture's curve fits, Isp and c* against x beside the lecture's table) and arcs (the
   discharge V–I regions, Richardson–Dushman emission with Schottky lowering, sausage and kink).
+- **Charged particles**: electrons and the chosen ion side by side in the same crossed E and B fields (boxes Δφ/E
+  wide, each species in its own slow motion): electrons gyrate and E×B-drift around a closed path, ions are
+  accelerated out — the Hall-thruster principle; drag the E arrow or the B mark. Exit speed, cyclotron frequency,
+  Larmor radius and drift by species; a beam attenuating through a gas (λ = 1/nQ), thermal speeds √(8kT/πm) with the
+  lecture's √(kT/m) figures noted, and the hydrogen level ladder with the photon of any transition.

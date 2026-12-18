@@ -66,4 +66,29 @@ export function spaceTests(log) {
   log('ET performance: frozen flow grows with ξ', E.etPerformance({ prop: 'H2', Tc: 4000, pc: 1e5, P: 2000, etaH: 0.9, etaN: 0.9, xi: 1 }).budget.frozen
     > E.etPerformance({ prop: 'H2', Tc: 4000, pc: 1e5, P: 2000, etaH: 0.9, etaN: 0.9, xi: 0.2 }).budget.frozen, '');
   log('ET performance: finite at extremes', ['H2', 'He', 'Ar', 'NH3', 'N2H4'].every(prop => [300, 12000].every(Tc => fin(E.etPerformance({ prop, Tc, pc: 1e3, P: 1e-3, etaH: 0.05, etaN: 0.05, xi: 1, x: 1 })))), '');
+
+  // ---- charged particles (lectures 23–24)
+  rel('Xe at 3 eV: electron mean speed √(8kT/πm)', E.thermalSpeed({ T: 3 * E.QE / E.KB, m: E.ME }), 1.1592e6, 1e-3);
+  rel('Xe at 3 eV: Xe⁺ mean speed √(8kT/πm)', E.thermalSpeed({ T: 3 * E.QE / E.KB, m: E.species('Xe+').m }), 2369.5, 1e-3);
+  rel('Bohr: Lyman-α 121.6 nm', E.photon({ n1: 2, n2: 1 }).lambda, 121.6e-9, 2e-3);
+  rel('Bohr: ground state −13.6 eV', E.bohrLevel(1) / E.QE, -13.6057, 1e-4);
+  const xe = E.species('Xe+');
+  rel('Larmor radius = u/Ω', E.larmor({ u: 1e4, q: xe.q, m: xe.m, B: 0.02 }), 1e4 / E.cyclotron({ q: xe.q, m: xe.m, B: 0.02 }), 1e-12);
+  rel('cyclotron: electron at 0.02 T, Ω = eB/m', E.cyclotron({ q: E.QE, m: E.ME, B: 0.02 }), 3.5176e9, 1e-4);
+  rel('exit speed √(2qΔφ/m): Xe⁺ through 1000 V', E.exitSpeed({ q: xe.q, m: xe.m, dphi: 1000 }), 38330, 2e-3);
+  {
+    const el = E.species('e'), B = 0.01, Om = E.cyclotron({ q: el.q, m: el.m, B }), dt = 2 * Math.PI / Om / 200;
+    let st = { x: 0, y: 0, vx: 3e5, vy: 0 }; const v0 = 3e5;
+    for (let i = 0; i < 1e4; i++) st = E.pushParticle(st, { q: el.q, m: el.m, E: [0, 0], B, dt });
+    log('Boris pusher conserves speed with E = 0 over 10⁴ steps', Math.abs(Math.hypot(st.vx, st.vy) - v0) / v0 < 1e-10, '');
+    st = { x: 0, y: 0, vx: 0, vy: 0 };
+    const steps = 20 * 200;
+    for (let i = 0; i < steps; i++) st = E.pushParticle(st, { q: el.q, m: el.m, E: [100, 0], B, dt });
+    const drift = Math.hypot(st.x, st.y) / (steps * dt);
+    rel('E×B drift recovered by the pusher', drift, E.exbDrift({ E: 100, B }), 1e-3);
+  }
+  rel('mean free path λ = 1/(nQ)', E.meanFreePath({ n: 1e19, Q: 1e-19 }), 1, 1e-12);
+  log('particles: finite at extremes', fin({ a: E.larmor({ u: 1e4, q: xe.q, m: xe.m, B: 0 }), b: E.exbDrift({ E: 0, B: 0 }), c: E.exbDrift({ E: 1e5, B: 0 }),
+    d: E.cyclotron({ q: xe.q, m: xe.m, B: 0 }), e: E.meanFreePath({ n: 0, Q: 1e-19 }), f: E.exitSpeed({ q: xe.q, m: xe.m, dphi: 0 }) })
+    && fin(E.pushParticle({ x: 0, y: 0, vx: 0, vy: 0 }, { q: xe.q, m: xe.m, E: [0, 0], B: 0, dt: 1e-6 })), '');
 }

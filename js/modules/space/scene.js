@@ -20,6 +20,9 @@ export class Scene {
     this.ro = new ResizeObserver(() => this.draw()); this.ro.observe(this.el);
     this.onTheme = () => { this.colors = {}; this.draw(); };
     addEventListener('themechange', this.onTheme);
+    // the loop stops while the page is hidden; start it again when the page comes back
+    this.onVis = () => { if (!document.hidden) this.loop(); };
+    document.addEventListener('visibilitychange', this.onVis);
     this.io = new IntersectionObserver(es => { this.visible = es.some(e => e.isIntersecting); if (this.visible) this.loop(); });
     this.io.observe(this.el);
     this.bindPointer();
@@ -116,6 +119,7 @@ export class Scene {
   destroy() {
     this.animated = false; this.io.disconnect(); this.ro.disconnect();
     removeEventListener('themechange', this.onTheme);
+    document.removeEventListener('visibilitychange', this.onVis);
     if (this.raf) cancelAnimationFrame(this.raf);
   }
 }
