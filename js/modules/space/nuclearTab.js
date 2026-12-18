@@ -51,7 +51,7 @@ export function nuclearTab({ keep = o => o } = {}) {
       bound(S, 'Tc', 'Core exit temperature', 1000, 3500, { step: 10, digits: 0, unit: 'K', onInput: run, tip: 'The hydrogen leaves the core at about the fuel temperature, so the fuel\'s melting point sets the Isp of a solid core.' }),
       bound(S, 'pc', 'Chamber pressure', 5, 150, { step: 0.5, digits: 1, unit: 'bar', scale: 1e5, onInput: run }),
       bound(S, 'area', 'Expansion ratio ε', 10, 300, { step: 1, digits: 0, log: true, onInput: run }),
-      bound(S, 'F', 'Vacuum thrust', 1e4, 1e6, { step: 1e3, digits: 0, log: true, unit: 'kN', scale: 1e3, onInput: run }),
+      bound(S, 'F', 'Vacuum thrust', 10, 1000, { step: 1, digits: 0, log: true, unit: 'kN', scale: 1e3, onInput: run }),
       boundToggle(S, 'dissoc', 'Hydrogen dissociation in the chamber', run, 'At high temperature some H₂ splits into H atoms. Lower molar mass at the same core temperature means faster exhaust: dissociation helps a large, hot NTR (lecture 21 p46).'));
     const s2 = section('Reactor power calculator');
     put(s2.body,

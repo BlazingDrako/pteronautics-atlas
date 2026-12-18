@@ -27,3 +27,9 @@ following Aero 335 lectures 21–26. Physics in `js/solvers/nuclear.js`, `js/sol
   accelerated out — the Hall-thruster principle; drag the E arrow or the B mark. Exit speed, cyclotron frequency,
   Larmor radius and drift by species; a beam attenuating through a gas (λ = 1/nQ), thermal speeds √(8kT/πm) with the
   lecture's √(kT/m) figures noted, and the hydrogen level ladder with the photon of any transition.
+- **Ion engines**: a gridded ion engine in section, working: electrons spiral in the discharge chamber and ionize
+  the propellant, ions are pulled through the screen and accel grids and neutralized outside; drag the accel grid to
+  change the gap. When the thrust asked for exceeds the space-charge limit for the beam area the ions crowd at the
+  screen grid and the thrust-density readout turns coral. The Child–Langmuir potential across the gap against the
+  vacuum profile, current density against j_max, perveance, the efficiency breakdown, the lecture 23 quiz preset
+  and representative flown engines.
