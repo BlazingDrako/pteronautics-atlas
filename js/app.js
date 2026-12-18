@@ -10,6 +10,7 @@ import { cfdModule } from './modules/cfd/index.js';
 import { flightModule } from './modules/flight/index.js';
 import { gncModule } from './modules/gnc/index.js';
 import { rocketModule } from './modules/rocket/index.js';
+import { spaceModule } from './modules/space/index.js';
 import { orbitsModule } from './modules/orbits/index.js';
 import { wingsModule } from './modules/wings/index.js';
 import { cyclesModule } from './modules/cycles/index.js';
@@ -43,6 +44,9 @@ const modules = [
   { ...rocketModule, icon: 'flame', group: 'Propulsion', status: 'live',
     blurb: 'Design a liquid rocket engine from a thrust requirement, feed it with turbopumps, burn a solid grain back layer by layer, and stage a launcher: from the chemistry in the chamber to the flight.',
     features: ['Sizing, Isp and thrust compared with Merlin, RS-25, Raptor and more', 'Altitude and aerospikes, propellants, cooling, feed cycles and turbopumps', 'Solid motors with grain burnback, staging and vertical flight'] },
+  { ...spaceModule, icon: 'atom', group: 'Propulsion', status: 'live',
+    blurb: 'Watch a nuclear thermal rocket heat hydrogen, ions stream through a grid, a Hall thruster\'s electrons circle the channel and a sail ride on light: the engines beyond chemistry, from Aero 335.',
+    features: ['Nuclear thermal rockets: the neutron chain, core types, Isp and thrust', 'Resistojets, arcjets, ion engines, Hall and electromagnetic thrusters', 'Beamed energy, solar sails and MagSails'] },
   { ...propulsionModule, icon: 'nozzle', group: 'Propulsion', status: 'live',
     blurb: 'Turbojets, turbofans, turboprops, ramjets and scramjets station by station, with an animated cut-away, a T–s diagram and design trade studies.',
     features: ['Cycle analysis with ideal, two-γ or real-gas models', 'Inlet shock systems, stage calculators and turbomachinery', 'Chemical equilibrium (CEA method) for flames and rocket Isp'] },
@@ -291,7 +295,7 @@ let homeCleanup = null;
 // what each discipline says on Home, and its name on the telemetry bar
 const BANDS = {
   Aerodynamics: { short: 'Aero', line: 'Wings, shocks and flow you can paint into.' },
-  Propulsion: { short: 'Propulsion', line: 'Cycles, rockets, jets and rotors, station by station.' },
+  Propulsion: { short: 'Propulsion', line: 'Cycles, rockets, jets, rotors and the engines beyond chemistry.' },
   Structures: { short: 'Structures', line: 'Beams, frames and materials that bend where you push.' },
   Flight: { short: 'Flight', line: 'From the atmosphere to orbit and back.' },
   Reference: { short: 'Reference', line: 'Every formula, solved for any variable.' },

@@ -1137,3 +1137,24 @@ body.on-home .bp-title, body.on-home .mc-met { bottom: calc(var(--s7) + var(--s5
 .gb-menu-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); margin-top: var(--s5); padding-top: var(--s3); border-top: 1px solid var(--line); }
 .gb-menu-foot a { margin: 0; }
 .gb-credit { font-size: var(--fs-label); color: var(--text-3); }
+
+/* ---------- Space Propulsion ---------- */
+.sp-stage { min-height: 320px; height: clamp(320px, 46vh, 520px); flex: none; position: relative; }
+.sp-stage canvas { display: block; touch-action: none; }
+.sp-bars { display: grid; gap: var(--s3); padding: var(--s2) 0; }
+.sp-bar { display: grid; grid-template-columns: minmax(0, 10em) minmax(0, 1fr) auto; gap: var(--s3); align-items: center; font-size: var(--fs-control); color: var(--text-2); }
+.sp-bar i { display: block; height: 10px; border-radius: var(--r-pill); background: var(--accent); }
+.sp-bar i.hot { background: linear-gradient(90deg, var(--t-1), var(--t-2), var(--t-3)); }
+.sp-bar b { font-weight: 500; color: var(--text); }
+.sp-stage .legend:empty { display: none; }
+.sp-jetmap { height: clamp(360px, 52vh, 560px); }
+.sp-modebar { display: flex; justify-content: flex-start; margin: var(--s2) 0; }
+.sp-presets { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
+.sp-arcs { height: 300px; }
+.sp-bar i.cool { background: var(--v-1); }
+.sp-ladder { height: 280px; }
+.sp-atten { height: 18px; border-radius: var(--r-pill); margin-top: var(--s3); border: 1px solid var(--line); }
+.sp-atten-scale { display: flex; justify-content: space-between; font-size: var(--fs-label); color: var(--text-3); margin-top: var(--s1); }
+.sp-bar i.over { background: var(--hl); }
+.sp-cathode { height: 240px; }
+.sp-bar i.warm { background: var(--t-2); }

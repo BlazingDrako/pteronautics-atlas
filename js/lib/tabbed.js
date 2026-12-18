@@ -5,12 +5,12 @@ import { h } from './ui.js';
 import { session } from './state.js';
 import { toolShell } from './deck.js';
 
-export function tabbedModule({ id, title, sub, tabs, concepts, cls = '' }) {
+export function tabbedModule({ id, title, sub, tabs, concepts, chapters = null, cls = '' }) {
   return {
     id, title, concepts, conceptsTab: 'concepts',
     tabs: tabs.map(t => ({ id: t.id, label: t.label })),
     mount(root) {
-      const D = toolShell(root, { title, sub, concepts, cls });
+      const D = toolShell(root, { title, sub, concepts, chapters, cls });
       const { controls, body, tabs: bar } = D;
       let cur = null, token = 0;
       const sess = session(id, { title, tab: () => (D.inConcepts() ? 'concepts' : cur && cur.id) });
@@ -43,7 +43,7 @@ export function tabbedModule({ id, title, sub, tabs, concepts, cls = '' }) {
       }
       D.finishTabs();
       const q = new URLSearchParams(location.hash.split('?')[1] || '');
-      setTab(q.get('tab') || tabs[0].id);
+      if (tabs.length) setTab(q.get('tab') || tabs[0].id);
       this._cleanup = () => { token++; sess.dispose(); for (const k in cache) cache[k].destroy && cache[k].destroy(); };
     },
     unmount() { this._cleanup && this._cleanup(); },

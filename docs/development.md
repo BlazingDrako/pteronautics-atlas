@@ -40,6 +40,10 @@ js/modules/launch/             Launch & Reentry UI (ascent, reentry, entry corri
 js/solvers/launch.js           Ascent with gravity turn and guidance, Δv losses, planar entry, Allen–Eggers, stagnation heating, corridor, 1-D ablating heat shield, parachute descent (no DOM)
 js/modules/spacecraft/         Spacecraft Systems UI (attitude dynamics with a 3-D view, pointing & wheels, thermal, power, link budget)
 js/solvers/spacecraft.js       Euler's equations and quaternions, reaction-wheel slews, disturbance torques, eclipse, thermal balance, power sizing, link budgets (no DOM)
+js/modules/space/              Space Propulsion UI (nuclear thermal, EP fundamentals, electrothermal, charged particles, ion, Hall, electromagnetic, beamed & sails; scenes on a shared `Scene` base in scene.js)
+js/solvers/nuclear.js          neutron cycle, prompt criticality, reactor power, hydrogen dissociation, NTR performance (no DOM)
+js/solvers/electric.js         EP fundamentals, electrothermal (hydrogen, hydrazine, arcs), charged particles, ion engines, Hall thrusters, hollow cathodes, electromagnetic thrusters (no DOM)
+js/solvers/beamed.js           Gaussian beams and received power, photon momentum and sails, MagSail, laser-launch Isp (no DOM)
 js/solvers/turboDesign.js      spanwise velocity triangles, blade cooling and stress, compressor–turbine matching (no DOM)
 js/lib/tabbed.js               shared tabbed-module shell used by the newer modules
 js/lib/deck.js                 toolShell(): the flight-deck shell (top bar, view bar, inputs dock, Concepts view, full-screen stage) every tool but Airfoil Lab sits in
@@ -136,7 +140,7 @@ Atlas is moving to one design language (the "flight deck" redesign). Its pieces:
   it. `FieldStage` scenes with `animated: true` have their `draw` redrawn every frame (the sound-wave cone) instead
   of once with the static field. Charts and diagrams stay ordinary cards. Scenes that opt in: the shock and
   nozzle fields (`FieldStage`), the 3-D wing, orbit and spacecraft views, the rocket and jet engine cut-aways, the
-  Sandbox tunnel, and the Structures editor, 3-D frame and FEA views. The wrapper is built inside the view's own content, so a view a tool keeps
+  Space Propulsion device scenes (reactor, jet-power map, electrothermal, fields, ion, Hall, electromagnetic, beam; `js/modules/space/scene.js` does the opt-in for them), the Sandbox tunnel, and the Structures editor, 3-D frame and FEA views. The wrapper is built inside the view's own content, so a view a tool keeps
   and shows again comes back as it was. Scenes must size from their container (a ResizeObserver), not a fixed height.
 - **Grips and handles:** a view's main quantity can also be a handle on the picture, always a second way in (its
   slider stays in the inputs and both follow each other). Airfoil Lab: drag the trailing-edge ring to deflect the flap
@@ -146,7 +150,10 @@ Atlas is moving to one design language (the "flight deck" redesign). Its pieces:
   Jet Engine Cycles: click a station on the engine or its point on the T–s diagram to ring it in both
   (`EngineView.select`/`onSelect`). Orbital Mechanics: drag the periapsis or apoapsis ring along the line of apsides
   (`OrbitView.onApsis`; the scale holds still while you drag). Launch & Reentry: `timeline()` in
-  `js/modules/launch/common.js` scrubs every flight (event ticks; dragging pauses Play). Formula Library: each input's
+  `js/modules/launch/common.js` scrubs every flight (event ticks; dragging pauses Play). Space Propulsion: `Scene.grip({ hit, drag, title })` —
+  the reactor's control drums (k), the jet-power map's design point and the mass chart's uₑ, the heater or arc (power),
+  the E arrow and B mark, the accel grid (gap), the Hall anode (discharge voltage), the current lead (J, or the impulse
+  bit of a pulsed thruster), the beam waist and receiver (w₀, range) and the sail (angle). Formula Library: each input's
   symbol is a scrub chip (drag sideways or arrow keys).
 - **The bar along the top** (`G` in `js/app.js`; there is no sidebar): the logo (Home; shift-click the mark for a
   jet, B-2 or rocket flyby, a third each), **Search** (⌘K), the theme button (shift-click for the secret themes) and **Tools**, a panel dropping from

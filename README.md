@@ -7,7 +7,7 @@ picture to attach the concept to.
 
 | Program | What it's for |
 | --- | --- |
-| **Pteronautics Atlas** (this repository) | Learn how the physics works, one concept at a time: airfoils, wings, shocks, engines, structures, materials, flight, orbits, launch, reentry and spacecraft systems, each with a live visual |
+| **Pteronautics Atlas** (this repository) | Learn how the physics works, one concept at a time: airfoils, wings, shocks, engines (chemical, nuclear and electric), structures, materials, flight, orbits, launch, reentry and spacecraft systems, each with a live visual |
 | **[Pteronautics Loom](https://blazingdrako.github.io/pteronautics-loom/)** ([source](https://github.com/BlazingDrako/pteronautics-loom)) | Model the system in SysML: requirements, functions, logical and physical architecture, interfaces and verification, traced end to end |
 
 They are separate programs under the Pteronautics name. This repository is Atlas only.
@@ -36,6 +36,7 @@ The same folder can be hosted as-is on any static web host (for example GitHub P
 | [Fluid Flow Sandbox](docs/modules/fluid-flow-sandbox.md) | Real-time 2-D viscous flow on the GPU (lattice Boltzmann): 12 scenes, obstacles you draw and drag, forces, probes and spectra; potential flow by superposition or a typed F(z) with images and Kutta–Joukowski lift; exact Couette, pipe and Stokes flows |
 | [Thermodynamic Cycles](docs/modules/thermodynamic-cycles.md) | Otto and Diesel piston engines in a running cylinder with imep, power and boost; Brayton gas turbines with regeneration, intercooling and reheat; the Humphrey pulse cycle; γ from degrees of freedom, mixtures and real-gas Z |
 | [Rocket Engines](docs/modules/rocket-engines.md) | Liquid engines sized from a thrust requirement with equilibrium chemistry, compared with eight real engines; altitude, plumes and aerospikes, propellants, cooling, feed cycles and turbopumps; solid motors with grain burnback; staging and vertical flight |
+| [Space Propulsion](docs/modules/space-propulsion.md) | Nuclear thermal rockets with a reactor you take critical, the electric-propulsion jet-power map and optimum exhaust speed, resistojets and arcjets, charged particles in E and B fields, ion engines that choke on space charge, Hall thrusters, Lorentz force accelerators, beamed energy and solar sails, each engine drawn working |
 | [Jet Engine Cycles](docs/modules/jet-engine-cycles.md) | Turbojet to scramjet cycles station by station, trade studies, stage calculators, inlets, turbomachinery, blade design and cooling, compressor–turbine matching and chemical equilibrium |
 | [Heat Transfer](docs/modules/heat-transfer.md) | Conduction through layered walls, convection correlations with the Reynolds analogy, and radiation from the Planck spectrum to shields and view factors |
 | [Propellers & Rotors](docs/modules/propellers-and-rotors.md) | Blade element momentum theory with propeller maps, actuator-disk momentum theory and propulsive efficiency, helicopter power and autorotation, multirotor endurance |
