@@ -44,14 +44,14 @@ export function emTab({ keep = o => o } = {}) {
   };
 
   function run() {
-    S.rc = Math.min(S.rc, S.ra * 0.95);
+    const rc = Math.min(S.rc, S.ra * 0.95), capped = rc < S.rc;   // the cathode must fit inside the anode; the setting itself is kept
     lfaRow.hidden = S.device !== 'lfa';
-    const l = E.lfa({ J: S.J, ra: S.ra, rc: S.rc, mdot: S.mdot, V: S.V }), m = l;
-    scene.set({ device: S.device, J: S.J, Ibit: S.Ibit, rate: S.rate, ra: S.ra, rc: S.rc });
-    const ref = E.maecker({ J: 50e3, ra: S.ra, rc: S.rc }).F, scale = Math.max(ref, m.F) || 1;
+    const l = E.lfa({ J: S.J, ra: S.ra, rc, mdot: S.mdot, V: S.V }), m = l;
+    scene.set({ device: S.device, J: S.J, Ibit: S.Ibit, rate: S.rate, ra: S.ra, rc });
+    const ref = E.maecker({ J: 50e3, ra: S.ra, rc }).F, scale = Math.max(ref, m.F) || 1;
     const bar = (label, v, cls) => h('div', { class: 'sp-bar' }, h('span', {}, label), h('i', { class: cls, style: { width: (100 * v / scale).toFixed(1) + '%' } }), h('b', { class: 'num' }, fmt(v, 'N')));
     bars.replaceChildren(bar('Cylindrical blowing', m.blowCyl, ''), bar('Conical blowing', m.blowCone, 'cool'), bar('Pumping (cathode face)', m.pump, 'warm'), bar('Total', m.F, m.F > ref ? 'hot' : ''),
-      h('p', { class: 'hint' }, `Total ${fmt(m.F, 'N')} at ${(S.J / 1e3).toFixed(1)} kA; doubling the current would give ${fmt(4 * m.F, 'N')}. Bars are drawn against the thrust at 50 kA (${fmt(ref, 'N')}). Peak pressure on the cathode tip ${fmt(E.pumpPressure({ J: S.J, rc: S.rc, r: 0 }), 'Pa')}.`));
+      h('p', { class: 'hint' }, `Total ${fmt(m.F, 'N')} at ${(S.J / 1e3).toFixed(1)} kA; doubling the current would give ${fmt(4 * m.F, 'N')}. Bars are drawn against the thrust at 50 kA (${fmt(ref, 'N')}). Peak pressure on the cathode tip ${fmt(E.pumpPressure({ J: S.J, rc, r: 0 }), 'Pa')}.`));
     const ion = E.ionEngine({ prop: 'Xe', Vb: 1100, Va: 180, xa: 0.6e-3, D: 0.28, F: 0.092 });
     t2.replaceChildren(table(['', 'Ion engine (electrostatic)', 'LFA (electromagnetic)'], [
       ['What is accelerated', 'Ions only, then neutralized', 'The whole neutral plasma'],
@@ -76,7 +76,8 @@ export function emTab({ keep = o => o } = {}) {
     const L = [];
     if (S.device === 'lfa') {
       if (l.eta > 1) L.push({ type: 'b', t: 'More jet power than electrical power', d: `½Fuₑ = ${fmt(l.Pj, 'W')} exceeds V J = ${fmt(l.P, 'W')}: at this current the flow is too small for the arc voltage. Raise ṁ or the voltage — real self-field thrusters run where the arc voltage itself rises with J.` });
-      L.push({ type: 'i', t: `Thrust ∝ J²: ${fmt(l.F, 'N')} at ${(S.J / 1e3).toFixed(1)} kA`, d: `The geometry enters only through ln(r_a/r_c) = ${Math.log(S.ra / S.rc).toFixed(2)}, so self-field thrusters only become useful at very high currents (tens of kA and megawatts).` });
+      L.push({ type: 'i', t: `Thrust ∝ J²: ${fmt(l.F, 'N')} at ${(S.J / 1e3).toFixed(1)} kA`, d: `The geometry enters only through ln(r_a/r_c) = ${Math.log(S.ra / rc).toFixed(2)}, so self-field thrusters only become useful at very high currents (tens of kA and megawatts).` });
+      if (capped) L.push({ type: 'b', t: 'Cathode wider than the anode', d: `r_c = ${(S.rc * 100).toFixed(1)} cm does not fit inside r_a = ${(S.ra * 100).toFixed(1)} cm; the numbers use r_c = ${(rc * 100).toFixed(2)} cm (95% of r_a) until you narrow the cathode or widen the anode.` });
       L.push({ type: 'i', t: `Pumping is ${(100 * l.pump / l.F).toFixed(0)}% of the thrust`, d: 'The radial pinch piles pressure on the cathode tip in a parabola, p − p₀ = (μJ²/4π²r_c²)[1 − (r/r_c)²], which pushes on the cathode face.' });
     } else if (S.device === 'railgun') {
       L.push({ type: 'i', t: `${fmt(F, 'N')} on the armature`, d: 'The force on each charge, −q u × B, integrates to F = L J × B over the conductor. Large railguns store megajoules (the NSWC test gun: 10.64 MJ, 2520 m/s).' });

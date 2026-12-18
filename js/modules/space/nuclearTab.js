@@ -66,7 +66,9 @@ export function nuclearTab({ keep = o => o } = {}) {
     const c = n => cssVar(n);
     const fEff = S.f - 0.02 * Math.cos(S.drums * D2R);
     const six = N.sixFactor({ eps: S.eps, Lf: S.Lf, p: S.p, Lt: S.Lt, f: fEff, eta: S.eta });
-    const k = six.k, grow = N.population(k, { tau: S.tau, t: 1 });
+    const k = six.k, lg = N.populationLog10(k, { tau: S.tau, t: 1 });
+    // growth in one second as text; past ~1e308 only its power of ten is finite
+    const grow = Math.abs(lg) < 6 && lg > -4 ? (10 ** lg).toPrecision(3) : `${(10 ** (lg - Math.floor(lg))).toFixed(2)} × 10^${Math.floor(lg)}`;
     const r = N.ntrPerformance({ Tc: S.Tc, pc: S.pc, eps: S.area, F: S.F, dissociation: S.dissoc });
     const core = N.CORES[S.core], overT = S.Tc > core.Tmax;
     scene.set({ k, Tc: S.Tc, eps: S.area, ue: r.ue, drums: S.drums, core: S.core });
@@ -103,14 +105,14 @@ export function nuclearTab({ keep = o => o } = {}) {
 
     metrics.set([
       { k: 'Neutron k', v: k.toFixed(4), s: k > 1.002 ? 'supercritical' : k < 0.998 ? 'subcritical' : 'critical', cls: k > 1.002 ? 'bad' : 'good', tip: 'k = ε L_f p L_t f η' },
-      { k: 'Growth in one second', v: grow > 1e6 || grow < 1e-4 ? grow.toExponential(2) + '×' : grow.toPrecision(3) + '×', s: `${(1 / S.tau).toFixed(0)} generations` },
+      { k: 'Growth in one second', v: grow + '×', s: `${(1 / S.tau).toFixed(0)} generations` },
       { k: 'Vacuum Isp', v: r.IspVac.toFixed(0) + ' s', s: `uₑ ${(r.ue / 1000).toFixed(2)} km/s, γ ${r.gamma.toFixed(3)}` },
       { k: 'Thrust', v: fmt(S.F, 'N'), s: `ṁ ${r.mdot.toFixed(1)} kg/s of H₂` },
       { k: 'Reactor power', v: fmt(r.P, 'W'), s: overT ? `${S.Tc} K is above a ${core.label.toLowerCase()}'s ~${core.Tmax} K` : `to heat H₂ to ${S.Tc} K`, cls: overT ? 'bad' : '' },
     ]);
 
     const L = [];
-    if (k > 1.002) L.push({ type: 'w', t: `Supercritical: k = ${k.toFixed(4)}`, d: `Every generation multiplies the neutrons by k, and there are ${(1 / S.tau).toFixed(0)} generations a second, so the power grows ${grow.toExponential(1)} times in one second. Turn the drums toward the core (poison side in) to bring k back to 1.` });
+    if (k > 1.002) L.push({ type: 'w', t: `Supercritical: k = ${k.toFixed(4)}`, d: `Every generation multiplies the neutrons by k, and there are ${(1 / S.tau).toFixed(0)} generations a second, so the power grows ${grow} times in one second. Turn the drums toward the core (poison side in) to bring k back to 1.` });
     else if (k < 0.998) L.push({ type: 'i', t: `Subcritical: k = ${k.toFixed(4)}`, d: 'Each generation is smaller than the last and the chain dies out. Turn the drums so the reflector side faces the core to return more neutrons.' });
     else L.push({ type: 'g', t: 'Critical: steady power', d: 'k ≈ 1: each fission causes on average exactly one more. The reactor holds whatever power it is at; the drums trim k to raise or lower it.' });
     L.push({ type: 'i', t: `Why hydrogen: ${r.IspVac.toFixed(0)} s at ${S.Tc} K`, d: `Exhaust speed goes as √(T/M). A chemical engine is stuck with heavy combustion products (M ≈ 10–20 g/mol); a reactor can heat pure hydrogen, M = ${(r.MW * 1000).toFixed(2)} g/mol here, roughly doubling the Isp of the best chemical engine at a lower temperature.` });

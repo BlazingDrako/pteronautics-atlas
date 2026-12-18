@@ -17,13 +17,14 @@ export function intensity({ P0, w0, lambda, r, z }) {
   const w = spot({ w0, lambda, z }), I0 = 2 * P0 / (Math.PI * w0 * w0);
   return I0 * (w0 / w) ** 2 * Math.exp(-2 * r * r / (w * w));
 }
-// share of the beam a receiver of radius R catches at range z: exact P/P₀ = 1 − exp(−2R²/w²); the lecture's far-field
-// range parameter K_p = λz/(w₀R) gives P/P₀ = 1 − exp(−2π²/K_p²)
+// share of the beam a receiver of radius R catches at range z: P/P₀ = 1 − exp(−2R²/w²), exact at any range. The
+// lecture's range parameter K_p = λz/(w₀R) gives the far-field form 1 − exp(−2π²/K_p²) (farField), which agrees
+// once z ≫ z₀ but overstates the share in the near field
 export function receivedFraction({ w0, lambda, z, R }) {
   const Kp = R > 0 ? lambda * z / (w0 * R) : Infinity;
-  const frac = Kp === 0 ? 1 : Number.isFinite(Kp) ? 1 - Math.exp(-2 * Math.PI ** 2 / (Kp * Kp)) : 0;
-  const w = spot({ w0, lambda, z }), exact = 1 - Math.exp(-2 * R * R / (w * w));
-  return { Kp: Number.isFinite(Kp) ? Kp : 1e300, frac, exact, w };
+  const farField = Kp === 0 ? 1 : Number.isFinite(Kp) ? 1 - Math.exp(-2 * Math.PI ** 2 / (Kp * Kp)) : 0;
+  const w = spot({ w0, lambda, z }), frac = R > 0 ? 1 - Math.exp(-2 * R * R / (w * w)) : 0;
+  return { Kp: Number.isFinite(Kp) ? Kp : 1e300, frac, farField, w };
 }
 
 // photon momentum per unit energy: 1/c absorbed, 2/c reflected; linear in reflectivity

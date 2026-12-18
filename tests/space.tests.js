@@ -154,11 +154,20 @@ export function spaceTests(log) {
     rel('spot at z₀ is √2 w₀', B.spot({ w0, lambda, z: z0 }), Math.SQRT2 * w0, 1e-12);
     rel('far-field half-angle λ/(πw₀)', B.halfAngle({ w0, lambda }), lambda / (Math.PI * w0), 1e-12);
     const near_ = B.receivedFraction({ w0: 1, lambda, z: 1e3, R: 5 }), far = B.receivedFraction({ w0: 1, lambda, z: 1e12, R: 5 });
-    log('received fraction → 1 as Kp → 0 and → 0 as Kp → ∞', near_.frac > 0.999999 && far.frac < 1e-6 && far.Kp > near_.Kp, `${near_.frac} ${far.frac}`);
-    rel('received fraction = 1 − exp(−2π²/Kp²)', B.receivedFraction({ w0: 1, lambda, z: 1e7, R: 2 }).frac, 1 - Math.exp(-2 * Math.PI ** 2 / (lambda * 1e7 / 2) ** 2), 1e-12);
+    log('received fraction → 1 near and → 0 far (Kp → 0, Kp → ∞)', near_.frac > 0.999999 && far.frac < 1e-6 && far.Kp > near_.Kp, `${near_.frac} ${far.frac}`);
+    rel('far-field received fraction = 1 − exp(−2π²/Kp²) (lecture form)', B.receivedFraction({ w0: 1, lambda, z: 1e7, R: 2 }).farField, 1 - Math.exp(-2 * Math.PI ** 2 / (lambda * 1e7 / 2) ** 2), 1e-12);
     log('MagSail reflects protons only when r_L ≪ R', B.magsail({ B: 1e-5, R: 50e3 }).reflects && !B.magsail({ B: 1e-8, R: 50e3 }).reflects, '');
     rel('laser Isp = √(2kT/M)/g₀', B.laserIsp({ T: 2e4, M: 0.028 }), Math.sqrt(2 * 8.314462618 * 2e4 / 0.028) / 9.80665, 1e-6);
     log('beamed: finite at extremes', fin(B.receivedFraction({ w0: 1, lambda, z: 0, R: 5 })) && fin(B.receivedFraction({ w0: 1, lambda, z: 1e6, R: 0 }))
       && fin(B.spot({ w0: 1, lambda, z: 0 })) && fin(B.intensity({ P0: 1e6, w0: 1, lambda, r: 0, z: 0 })), '');
+  }
+
+  // ---- final-review fixes
+  {
+    const lg = N.populationLog10(1.22, { t: 1 });
+    rel('neutron growth past 1e308 stays finite as log₁₀ (k = 1.22, τ = 1e-4 s)', lg, 1e4 * Math.log10(1.22), 1e-12);
+    rel('log₁₀ growth agrees with k^(t/τ) where that is finite', 10 ** N.populationLog10(1.001, { t: 1 }), N.population(1.001, { t: 1 }), 1e-9);
+    const nf = B.receivedFraction({ w0: 20, lambda: 1.06e-6, z: 1e3, R: 0.1 });
+    log('received fraction uses the exact Gaussian share in the near field (w₀ 20 m, R 0.1 m → ≈ 5e-5)', nf.frac < 1e-3 && Math.abs(nf.frac - (1 - Math.exp(-2 * 0.01 / nf.w ** 2))) < 1e-12, String(nf.frac));
   }
 }

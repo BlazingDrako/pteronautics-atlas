@@ -27,6 +27,9 @@ export function sixFactor({ eps, Lf, p, Lt, f, eta }) {
 // neutron population after time t: n/n₀ = k^(t/τ), τ the prompt generation time
 export const population = (k, { tau = 1e-4, t }) => Math.exp((t / tau) * Math.log(Math.max(k, 1e-12)));
 
+// the same as a power of ten, which stays finite long after k^(t/τ) overflows
+export const populationLog10 = (k, { tau = 1e-4, t }) => (t / tau) * Math.log10(Math.max(k, 1e-12));
+
 export function populationSeries(k, { tau = 1e-4, tEnd = 1, n = 200 } = {}) {
   const t = [], y = [];
   for (let i = 0; i <= n; i++) { const ti = tEnd * i / n; t.push(ti); y.push(population(k, { tau, t: ti })); }

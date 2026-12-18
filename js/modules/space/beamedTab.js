@@ -19,7 +19,7 @@ export function beamedTab({ keep = o => o } = {}) {
   sCard.append(scene.el);
   const ctl = {};
   for (const k of ['w0', 'z', 'theta']) scene.onChange(k, v => { S[k] = v; ctl[k]?.set(v); run(); });
-  const cBeam = card('Power received against range', 'P/P₀ = 1 − exp(−2π²/K_p²) with the range parameter K_p = λz/(w₀R) (far field). Near the source the receiver catches everything; once the spot outgrows it the share falls as 1/z².');
+  const cBeam = card('Power received against range', 'A receiver of radius R catches P/P₀ = 1 − exp(−2R²/w²) of the beam. Far beyond the Rayleigh range this becomes the lecture\'s 1 − exp(−2π²/K_p²) with the range parameter K_p = λz/(w₀R) (dashed), which overstates the share in the near field. Once the spot outgrows the receiver the share falls as 1/z².');
   const pBeam = new Plot(cBeam, { xlabel: 'range z (m)', ylabel: 'P / P₀', logx: true, xname: 'z', yname: 'P/P₀', xfmt: v => fmt(v, 'm'), yfmt: v => v.toFixed(3), legendPos: 'above' });
   pBeam.wrap.style.height = '240px';
   const cLaser = card('Laser launch: coupling against specific impulse', 'Laser-heated thermal rockets are judged by the coupling coefficient C_m = F/P_abs; their Isp ≈ √(2kT/M)/g₀ is easy to tailor. C_m·Isp·g₀/2 is the share of laser power that becomes jet power, so the two trade against each other along lines of constant efficiency.');
@@ -91,6 +91,7 @@ export function beamedTab({ keep = o => o } = {}) {
       pBeam.setData({ series: [
         { x: zs, y: zs.map(z => B.receivedFraction({ ...S, z }).frac), color: c('--accent'), width: 2.4, label: `w₀ ${S.w0.toPrecision(3)} m, R ${S.R.toPrecision(3)} m` },
         { x: zs, y: zs.map(z => B.receivedFraction({ ...S, z, w0: S.w0 * 3 }).frac), color: c('--text-3'), width: 1.6, dash: [6, 4], label: '3 × wider waist' },
+        { x: zs, y: zs.map(z => B.receivedFraction({ ...S, z }).farField), color: c('--t-2'), width: 1.4, dash: [2, 3], label: 'far-field K_p form' },
         { x: [S.z], y: [rf.frac], color: rf.frac < 0.5 ? c('--hl') : c('--text'), line: false, points: true, pointSize: 6, noLegend: true },
       ], vlines: [{ x: z0, color: c('--text-3'), dash: [2, 4] }] });
       pBeam.setOpts({ ylim: [0, 1.05] });
@@ -98,8 +99,8 @@ export function beamedTab({ keep = o => o } = {}) {
       pLaser.setData({ series: [0.01, 0.1, 1].map((e, k) => ({ x: isps, y: isps.map(I => 2 * e / (I * B.G0) * 1e6), color: k === 2 ? c('--t-2') : c('--text-3'), width: k === 2 ? 2 : 1.2, dash: k === 2 ? null : [5, 4], label: `${100 * e}% of laser power to jet` }))
         .concat([{ x: [isp], y: [S.Cm], color: eff > 1 ? c('--hl') : c('--accent'), line: false, points: true, pointSize: 6, label: `your design: ${isp.toFixed(0)} s, ${S.Cm} N/MW` }]) });
       pLaser.setOpts({ ylim: [1, 1e5] });
-      L.push(rf.frac > 0.9 ? { type: 'g', t: `The receiver catches ${(100 * rf.frac).toPrecision(3)}% of the beam`, d: `K_p = ${rf.Kp.toPrecision(3)}: the spot (${fmtLen(rf.w)}) still fits inside the ${S.R.toPrecision(3)} m receiver.` }
-        : { type: 'w', t: `Only ${(100 * rf.frac).toPrecision(3)}% reaches the receiver`, d: `The beam has spread to ${fmtLen(rf.w)}. A wider waist, a shorter wavelength or a bigger receiver all lower K_p = λz/(w₀R).` });
+      L.push(rf.frac > 0.9 ? { type: 'g', t: `The receiver catches ${(100 * rf.frac).toPrecision(3)}% of the beam`, d: `The spot (${fmtLen(rf.w)}) fits inside the ${S.R.toPrecision(3)} m receiver; K_p = ${rf.Kp.toPrecision(3)}.` }
+        : { type: 'w', t: `Only ${(100 * rf.frac).toPrecision(3)}% reaches the receiver`, d: `The beam is ${fmtLen(rf.w)} across its 1/e² radius against a ${S.R.toPrecision(3)} m receiver. ${rf.w > S.R && B.rayleigh(S) > S.z ? 'Here the waist itself is wider than the receiver: narrow the waist or widen the receiver.' : 'A wider waist, a shorter wavelength or a bigger receiver all lower K_p = λz/(w₀R).'}` });
       if (eff > 1) L.push({ type: 'b', t: 'Impossible laser-launch design', d: `C_m × Isp × g₀/2 = ${eff.toFixed(2)}: more jet power than laser power. Raise the Isp or accept a lower coupling.` });
       else L.push({ type: 'i', t: `Laser launch: ${(100 * eff).toFixed(0)}% of the laser power becomes jet power`, d: `At ${S.T.toFixed(0)} K the Isp is ${isp.toFixed(0)} s. ${B.LIGHTCRAFT.name}: ${B.LIGHTCRAFT.note}.` });
     } else if (S.mode === 'sail') {
