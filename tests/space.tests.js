@@ -91,4 +91,23 @@ export function spaceTests(log) {
   log('particles: finite at extremes', fin({ a: E.larmor({ u: 1e4, q: xe.q, m: xe.m, B: 0 }), b: E.exbDrift({ E: 0, B: 0 }), c: E.exbDrift({ E: 1e5, B: 0 }),
     d: E.cyclotron({ q: xe.q, m: xe.m, B: 0 }), e: E.meanFreePath({ n: 0, Q: 1e-19 }), f: E.exitSpeed({ q: xe.q, m: xe.m, dphi: 0 }) })
     && fin(E.pushParticle({ x: 0, y: 0, vx: 0, vy: 0 }, { q: xe.q, m: xe.m, E: [0, 0], B: 0, dt: 1e-6 })), '');
+
+  // ---- ion engines (lecture 23)
+  {
+    const q = E.ionEngine({ prop: 'Kr', Vb: 4000, Va: 0, xa: 2e-3, D: 0.25, F: 1 });
+    rel('L23 quiz: ion velocity', q.ui, 96090.6, 1e-4);
+    rel('L23 quiz: beam current', q.Jb, 12.0113, 1e-4);
+    rel('L23 quiz: jet power', q.Pj, 48045.3, 1e-4);
+    rel('L23 quiz: minimum beam area', q.Amin, 0.031765, 1e-4);
+    rel('thrust density limit = (8ε₀/9)(Δϕ/xₐ)²', q.thrustDensityMax, 8 * E.EPS0 / 9 * (4000 / 2e-3) ** 2, 1e-12);
+    rel('F ≤ (2πε₀/9)R²Δϕ² matches area form', q.Fmax, 2 * Math.PI * E.EPS0 / 9 * (0.25 / 2e-3) ** 2 * 4000 ** 2, 1e-9);
+    near('Child–Langmuir ϕ(xₐ) = 0', E.clPotential({ dphi: 1000, xa: 1e-3, x: 1e-3 }), 0, 1e-9);
+    near('Child–Langmuir ϕ(0) = Δϕ', E.clPotential({ dphi: 1000, xa: 1e-3, x: 0 }), 1000, 1e-9);
+    const M = 83.6 * E.MU;
+    rel('Child–Langmuir j_max = (4ε₀/9)√(2q/M)Δϕ^1.5/xₐ²', E.childLangmuir({ M, dphi: 4000, xa: 2e-3 }), 4 * E.EPS0 / 9 * Math.sqrt(2 * E.QE / M) * 4000 ** 1.5 / 4e-6, 1e-12);
+    log('limited flag set when F > Fmax', !q.limited && E.ionEngine({ prop: 'Kr', Vb: 4000, Va: 0, xa: 2e-3, D: 0.1, F: 1 }).limited, '');
+    const w = E.ionEngine({ prop: 'Xe', Vb: 1100, Va: -180, xa: 1e-3, D: 0.28, F: 0.092, mdot: 3.2e-6, Jd: 13, Vd: 25, Jn: 1.5, Vn: 15, Pmisc: 20 });
+    log('ion engine: efficiencies between 0 and 1', [w.etaU, w.etaEl, w.eta].every(v => v > 0 && v <= 1), `η_u ${w.etaU.toFixed(3)}, η_el ${w.etaEl.toFixed(3)}`);
+    log('ion engine: finite at extremes', fin(E.ionEngine({ prop: 'Xe', Vb: 100, Va: 0, xa: 0.2e-3, D: 0.05, F: 0 })) && fin(E.ionEngine({ prop: 'Ar', Vb: 5000, Va: -500, xa: 5e-3, D: 0.5, F: 2 })), '');
+  }
 }

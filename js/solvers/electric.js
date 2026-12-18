@@ -216,3 +216,34 @@ export function photon({ n1, n2 }) {
   const E = Math.abs(bohrLevel(n2) - bohrLevel(n1));
   return { E, eV: E / QE, lambda: E > 0 ? HC / E : Infinity };
 }
+
+// ---------- ion engines (lecture 23) ----------
+// space-charge-limited current density between two grids a gap xa apart with potential difference dphi
+export const childLangmuir = ({ M, dphi, xa }) => 4 * EPS0 / 9 * Math.sqrt(2 * QE / M) * Math.max(dphi, 0) ** 1.5 / (xa * xa);
+// the Child–Langmuir potential across the gap: ϕ = Δϕ at the screen grid (x = 0), 0 at the accel grid (x = xa)
+export const clPotential = ({ dphi, xa, x }) => dphi * (1 - Math.min(Math.max(x / xa, 0), 1) ** (4 / 3));
+
+// A gridded ion engine. Ions leave at u_i = √(2qV_b/M); the grids hold the full Δϕ = V_b + |V_a| across xa.
+// Thrust F sets the ion flow; the beam area A_B = πD²/4 sets the space-charge limit on thrust.
+// Power: beam J_B V_b, discharge J_d V_d, neutralizer J_n V_n and other losses P_misc.
+export function ionEngine({ prop = 'Xe', Vb, Va = 0, xa, D, F, mdot = null, Jd = 0, Vd = 0, Jn = 0, Vn = 0, Pmisc = 0 }) {
+  const M = (typeof prop === 'number' ? prop : PROPELLANTS[prop] ?? 131.29) * MU;
+  const dphi = Vb + Math.abs(Va), ui = Math.sqrt(2 * QE * Math.max(Vb, 0) / M);
+  const mdotIon = ui > 0 ? Math.max(F, 0) / ui : 0, Jb = mdotIon * QE / M, Pj = 0.5 * Math.max(F, 0) * ui;
+  const AB = Math.PI * D * D / 4, thrustDensityMax = 8 * EPS0 / 9 * (dphi / xa) ** 2, Fmax = thrustDensityMax * AB;
+  const R = D / xa, perveance = dphi > 0 ? Jb / dphi ** 1.5 : 0, perveanceScl = Math.PI * EPS0 / 9 * Math.sqrt(2 * QE / M) * R * R;
+  const mtot = mdot && mdot > 0 ? Math.max(mdot, mdotIon) : mdotIon / 0.9;
+  const etaU = mtot > 0 ? mdotIon / mtot : 0.9;
+  const Pin = Jb * Vb + Jd * Vd + Jn * Vn + Pmisc, etaEl = Pin > 0 ? Jb * Vb / Pin : 0;
+  return { ui, Isp: ui / G0, mdotIon, mdot: mtot, Jb, Pj, Pin, Fmax, thrustDensity: AB > 0 ? F / AB : 0, thrustDensityMax,
+    Amin: Math.max(F, 0) / thrustDensityMax, AB, R, dphi, perveance, perveanceScl, jmax: childLangmuir({ M, dphi, xa }), j: AB > 0 ? Jb / AB : 0,
+    etaU, etaEl, eta: etaU * etaEl, limited: F > Fmax, M };
+}
+
+// gridded ion engines (representative published values, not lecture figures unless noted)
+export const ION_REFERENCE = [
+  { name: 'NSTAR (Deep Space 1)', prop: 'Xe', D: 0.28, P: 2300, F: 0.092, Isp: 3100, Vb: 1100, note: '30 cm, 2.3 kW, 92 mN, 3100 s' },
+  { name: 'Dawn (NSTAR-class ×3)', prop: 'Xe', D: 0.28, P: 2500, F: 0.091, Isp: 3100, Vb: 1100, note: '11 km/s total Δv; Vesta and Ceres' },
+  { name: 'Hayabusa μ10', prop: 'Xe', D: 0.10, P: 350, F: 0.008, Isp: 3000, Vb: 1500, note: 'microwave discharge, 8 mN' },
+  { name: 'Artemis RIT-10', prop: 'Xe', D: 0.10, P: 450, F: 0.015, Isp: 3000, Vb: 1200, note: 'RF ion engine, rescued Artemis to GEO' },
+];
