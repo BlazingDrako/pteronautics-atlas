@@ -123,10 +123,10 @@ export const phiEff = ({ phiW, E }) => phiW - Math.sqrt(QE * Math.max(E, 0) / (4
 
 // regions of the electrical discharge V–I curve (L22 p40)
 export const DISCHARGE_REGIONS = [
-  { id: 'O–A', label: 'stray charge' }, { id: 'A–B', label: '1st Townsend (current ∝ external ionization)' },
-  { id: 'B–C', label: '2nd Townsend (cathode secondary emission)' }, { id: 'C–D', label: 'sparking and breakdown (Paschen)' },
-  { id: 'D–E', label: 'normal glow (constant j, hot electrons, cold ions)' }, { id: 'F–G', label: 'glow-to-arc transition' },
-  { id: 'G–H', label: 'arc (resistance falls as current rises)' },
+  { id: 'O–A', label: 'stray charge' }, { id: 'A–B', label: '1st Townsend (∝ outside ionization)' },
+  { id: 'B–C', label: '2nd Townsend (cathode emission)' }, { id: 'C–D', label: 'sparking and breakdown (Paschen)' },
+  { id: 'D–E', label: 'normal glow (constant j)' }, { id: 'F–G', label: 'glow-to-arc transition' },
+  { id: 'G–H', label: 'arc (resistance falls)' },
 ];
 
 // electrothermal devices quoted in the lectures (reference points)
@@ -135,3 +135,45 @@ export const ET_REFERENCE = [
   { name: 'MR-5510 arcjet', type: 'arcjet', prop: 'N2H4', P: 2000, F: 0.26, Isp: 600, note: '2 kW, ≤ 260 mN, ≥ 600 s; over 64 flown since 1994' },
   { name: 'VASIMR VX-50', type: 'rf', prop: 'Ar', P: 50000, F: 0.5, Isp: 5000, note: 'helicon + ion cyclotron heating, 4 000–10 000 s' },
 ];
+
+// Electrothermal thruster performance from the chamber state (lectures 21–22). The gas is heated to T_c at p_c;
+// any H₂ in it dissociates to equilibrium there, and a fraction ξ of that dissociation stays frozen in the exhaust.
+// Ideal expansion turns h_c − h_e into kinetic energy; η_n then takes the nozzle's share. Input power P reaches the
+// gas with efficiency η_h, so ṁ = η_h P / h_c and jet power = η_h η_f η_n P.
+//   type: 'resistojet' | 'arcjet' | 'rf' (an arc or RF discharge fully decomposes N₂H₄ and NH₃ into N₂ + H₂)
+const NA = 6.02214076e23;
+function etMixture(prop, type, x) {
+  const hot = type !== 'resistojet';
+  if (prop === 'H2') return { H2: 1 };
+  if (prop === 'He') return { He: 1 };
+  if (prop === 'Ar') return { Ar: 1 };
+  if (prop === 'NH3') return hot ? { N2: 0.5, H2: 1.5 } : { NH3: 1 };
+  return hot ? { N2: 1, H2: 2 } : { NH3: 4 / 3 * (1 - x), N2: (1 + 2 * x) / 3, H2: 2 * x };   // N₂H₄, per mole
+}
+export function etPerformance({ prop = 'H2', type = 'arcjet', Tc, pc, P, etaH, etaN, xi, x = 0.4 }) {
+  const T = Math.max(Tc, 300);
+  let hc, he, alpha = 0, MW;
+  if (prop === 'H2') {
+    alpha = h2Dissociation(T, pc).alpha;
+    const r = hydrogenUe({ T, dissoc: alpha, xi });
+    hc = r.hc; he = r.he; MW = PROPELLANTS.H2 * 1e-3 / (1 + alpha);
+  } else {
+    const n = etMixture(prop, type, x), N = Object.values(n).reduce((a, b) => a + b, 0);
+    const mass = Object.entries(n).reduce((a, [k, v]) => a + v * molarMassOf(k), 0);     // kg per "mole" of feed
+    const sens = Object.entries(n).reduce((a, [k, v]) => {
+      const sp = SPECIES[k];
+      return a + v * Ru * (hRT(sp, T) * T - hRT(sp, 298.15) * 298.15 + cpR(sp, 298.15) * 298.15);
+    }, 0);
+    const xH2 = (n.H2 || 0) / N;
+    if (xH2 > 0) alpha = h2Dissociation(T, Math.max(pc * xH2, 1)).alpha;
+    const ediss = (n.H2 || 0) * alpha * ED_H2 * NA;                                         // J per "mole" of feed
+    hc = (sens + ediss) / mass; he = xi * ediss / mass; MW = mass / (N + (n.H2 || 0) * alpha);
+  }
+  const etaF = hc > 0 ? (hc - he) / hc : 1;
+  const ue = Math.sqrt(Math.max(etaN, 0) * 2 * Math.max(hc - he, 0));
+  const mdot = hc > 0 ? Math.max(etaH * P, 0) / hc : 0, F = mdot * ue, eta = etaH * etaF * etaN;
+  return { ue, Isp: ue / G0, F, mdot, etaF, eta, FP: P > 0 ? F / P : thrustPerPower(eta, ue), hc, he, alpha, MW,
+    budget: { heatLoss: 1 - etaH, frozen: etaH * (1 - etaF), nozzle: etaH * etaF * (1 - etaN), jet: eta } };
+}
+const MOLAR = { H2: 2.01588e-3, He: 4.002602e-3, Ar: 39.948e-3, N2: 28.0134e-3, NH3: 17.0305e-3 };
+const molarMassOf = k => MOLAR[k];

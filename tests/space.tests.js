@@ -56,4 +56,14 @@ export function spaceTests(log) {
   log('electrothermal: finite at extremes', [300, 5000].every(T => fin(E.hydrogenUe({ T, dissoc: 0.99, xi: 1 })))
     && [0, 1].every(x => fin(E.hydrazine(x))) && Number.isFinite(E.resistojetIsp({ etaHx: 0.8, P0: 0, F: 0.1 }))
     && E.frozenEfficiencyCurve({ p: 1, Isps: [100, 5000] }).every(v => Number.isFinite(v) || Number.isNaN(v)), '');
+
+  const ep0 = E.etPerformance({ prop: 'H2', Tc: 3000, pc: 0.01 * 101325, P: 2000, etaH: 1, etaN: 1, xi: 0 });
+  rel('ET performance: H₂ at 0.01 atm, 3000 K, equilibrium → L22 1.95e4 m/s', ep0.ue, 1.95e4, 0.05);
+  const ep1 = E.etPerformance({ prop: 'N2H4', Tc: 2500, pc: 1e5, P: 2000, etaH: 0.85, etaN: 0.9, xi: 1, x: 0.4 });
+  const bsum = Object.values(ep1.budget).reduce((a, b) => a + b, 0);
+  near('ET performance: the energy budget adds up to the electrical power', bsum, 1, 1e-9);
+  rel('ET performance: jet power = η P', 0.5 * ep1.F * ep1.ue, ep1.eta * 2000, 1e-9);
+  log('ET performance: frozen flow grows with ξ', E.etPerformance({ prop: 'H2', Tc: 4000, pc: 1e5, P: 2000, etaH: 0.9, etaN: 0.9, xi: 1 }).budget.frozen
+    > E.etPerformance({ prop: 'H2', Tc: 4000, pc: 1e5, P: 2000, etaH: 0.9, etaN: 0.9, xi: 0.2 }).budget.frozen, '');
+  log('ET performance: finite at extremes', ['H2', 'He', 'Ar', 'NH3', 'N2H4'].every(prop => [300, 12000].every(Tc => fin(E.etPerformance({ prop, Tc, pc: 1e3, P: 1e-3, etaH: 0.05, etaN: 0.05, xi: 1, x: 1 })))), '');
 }

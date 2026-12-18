@@ -6,6 +6,7 @@ import { chapters, concepts } from './learn.js';
 const TABS = [
   { id: 'nuclear', label: 'Nuclear thermal', load: () => import('./nuclearTab.js').then(m => m.nuclearTab) },
   { id: 'ep', label: 'EP fundamentals', load: () => import('./epTab.js').then(m => m.epTab) },
+  { id: 'thermal', label: 'Electrothermal', load: () => import('./thermalTab.js').then(m => m.thermalTab) },
 ];
 
 export const spaceModule = tabbedModule({

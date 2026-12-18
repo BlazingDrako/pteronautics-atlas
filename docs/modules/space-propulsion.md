@@ -16,3 +16,9 @@ following Aero 335 lectures 21–26. Physics in `js/solvers/nuclear.js`, `js/sol
   gigawatts) with launch engines, NERVA and electric thrusters as representative reference points and your thruster
   as a point you drag; power-limited thrust F/P = 2η/uₑ; and propellant plus power-supply mass against exhaust speed
   with the optimum uₑ = √(2ηΔt/α) marked. Isp and exhaust speed are linked controls.
+- **Electrothermal**: resistojet, arcjet and RF/helicon thrusters in section, working, with an energy-budget bar
+  (heating losses, frozen flow, nozzle losses, jet power) beside the device; drag the heater or arc for power.
+  Sub-views: performance (η = η_h η_f η_n, the resistojet Isp = 2η_hx P₀/(g₀F)), hot hydrogen (species fractions,
+  frozen against equilibrium exhaust speed, worst-case η̂_f against Isp at three pressures), hydrazine decomposition
+  (adiabatic T from the lecture's curve fits, Isp and c* against x beside the lecture's table) and arcs (the
+  discharge V–I regions, Richardson–Dushman emission with Schottky lowering, sausage and kink).
